@@ -1,0 +1,2638 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>JISメートルねじ 締結初期判断 設計計算アプリ v3.7</title>
+  <style>
+    :root{
+      --bg:#f3f5f8;
+      --bg2:#f8fafc;
+      --surface:#ffffff;
+      --surface2:#f7f9fc;
+      --ink:#111827;
+      --muted:#667085;
+      --line:#d9e1ec;
+      --primary:#1d4ed8;
+      --primary2:#0f766e;
+      --accent:#52525b;
+      --ok:#067647;
+      --ok-bg:#e7f8ef;
+      --warn:#b76e00;
+      --warn-bg:#fff4d6;
+      --ng:#b42318;
+      --ng-bg:#ffebe8;
+      --neutral:#475467;
+      --neutral-bg:#eef2f6;
+      --shadow:0 12px 30px rgba(16,24,40,.08);
+      --shadow2:0 5px 16px rgba(16,24,40,.06);
+      --radius:8px;
+      --mono:ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+      --sans:-apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Kaku Gothic ProN", "Yu Gothic", Meiryo, sans-serif;
+    }
+    *{box-sizing:border-box}
+    html{scroll-behavior:auto}
+    body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.58}
+    header.hero{max-width:1360px;margin:0 auto;padding:16px 22px 12px}
+    .hero-card{border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);box-shadow:var(--shadow2);padding:18px 20px;color:var(--ink)}
+    .hero-card:before,.hero-card:after{display:none}
+    .hero-content{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px;align-items:start}
+    h1{font-size:28px;line-height:1.18;margin:0 0 8px;letter-spacing:0}
+    .lead{margin:0;color:var(--muted);max-width:920px}
+    .hero-chips{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;max-width:420px}
+    .hero-chip{display:inline-flex;align-items:center;gap:6px;padding:5px 8px;border:1px solid var(--line);background:#f8fafc;border-radius:999px;color:#344054;font-size:12px;font-weight:800;white-space:nowrap}
+    main.wrap{max-width:1360px;margin:0 auto;padding:0 22px 36px;display:grid;grid-template-columns:minmax(360px,440px) minmax(0,1fr);gap:16px;align-items:start}
+    .panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow2);overflow:hidden}
+    .inputs-panel{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto;counter-reset:input-section;background:#fff;scroll-padding-bottom:96px}
+    .panel-title{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0;padding:14px 16px;border-bottom:1px solid var(--line);background:#fbfcfe;font-size:17px;letter-spacing:0}
+    .panel-title small{font-size:12px;color:var(--muted);font-weight:700}
+    .section{padding:15px 16px;border-bottom:1px solid var(--line);scroll-margin-top:16px}
+    .section:last-child{border-bottom:none}
+    .section-title{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 12px;font-weight:850;color:#1f2937;letter-spacing:0}
+    .inputs-panel .section-title:before{counter-increment:input-section;content:counter(input-section);display:inline-grid;place-items:center;flex:0 0 auto;width:24px;height:24px;border-radius:50%;background:#e8eef8;color:#1d4ed8;font-size:12px;font-weight:900}
+    .section-title .title-text{display:inline-flex;align-items:center;gap:8px;margin-right:auto}
+    .hint{font-size:12px;color:var(--muted);font-weight:700}
+    label{display:block;margin:0 0 5px;color:#475467;font-size:12px;font-weight:850}
+    input,select,textarea{width:100%;min-height:42px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;color:var(--ink);font:inherit;padding:9px 10px;outline:none;transition:border-color .14s,box-shadow .14s,background .14s}
+    select{padding-right:34px;text-overflow:ellipsis}
+    input:focus,select:focus,textarea:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(29,78,216,.13)}
+    input[type="checkbox"]{width:auto;margin:0 8px 0 0;vertical-align:middle}
+    .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+    .section > .grid2,.section > .grid3{margin-bottom:12px}
+    .section > .grid2:last-child,.section > .grid3:last-child{margin-bottom:0}
+    .grid2 > .field,.grid3 > .field{margin-bottom:0}
+    .grid2 > .field > label,.grid3 > .field > label{min-height:34px;line-height:1.35}
+    .temp-input-grid{margin-top:12px}
+    .geometry-grid{margin-top:12px}
+    .field{margin-bottom:12px;scroll-margin-bottom:96px}
+    .field:last-child{margin-bottom:0}
+    .unit{position:relative}
+    .unit input{padding-right:58px}
+    .unit > span{position:absolute;right:11px;bottom:16px;font-size:12px;color:var(--muted);pointer-events:none;line-height:1}
+    .toggle-line{display:flex;align-items:center;gap:8px;color:#475467;font-size:13px;margin-top:2px;font-weight:700;line-height:1.45}
+    .toggle-line input[type="checkbox"]{flex:0 0 auto;margin:0}
+    .field-help + .toggle-line{margin-top:8px}
+    .buttons{position:sticky;bottom:0;z-index:6;display:grid;grid-template-columns:1.15fr 1fr 1fr 1fr;gap:8px;padding:12px 14px;background:rgba(248,250,252,.96);border-top:1px solid var(--line);box-shadow:0 -10px 24px rgba(16,24,40,.08);backdrop-filter:blur(8px)}
+    button{appearance:none;min-height:42px;border:1px solid #cbd5e1;background:#fff;border-radius:8px;padding:9px 10px;font-weight:850;cursor:pointer;color:#1f2937;transition:transform .06s, box-shadow .14s, border-color .14s, background .14s}
+    button:hover{border-color:#94a3b8;box-shadow:0 7px 18px rgba(16,24,40,.08)}
+    button:active{transform:translateY(1px)}
+    button.primary{border-color:var(--primary);background:var(--primary);color:#fff}
+    .results{display:flex;flex-direction:column;gap:18px;min-width:0}
+    .results > .panel{flex:0 0 auto;min-width:0;scroll-margin-top:58px}
+    .result-nav{position:sticky;top:0;z-index:5;display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:8px;border:1px solid var(--line);border-radius:var(--radius);background:rgba(255,255,255,.96);box-shadow:var(--shadow2);backdrop-filter:blur(8px)}
+    .result-nav a{display:inline-flex;align-items:center;justify-content:center;min-height:32px;padding:6px 10px;border:1px solid transparent;border-radius:8px;color:#344054;text-decoration:none;font-size:13px;font-weight:850}
+    .result-nav a:hover,.result-nav a:focus-visible{border-color:#cbd5e1;background:#f8fafc;color:#1d4ed8;outline:none}
+    .kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;padding:14px 16px;border-bottom:1px solid var(--line)}
+    .kpi{position:relative;overflow:hidden;border:1px solid var(--line);border-radius:8px;background:#fff;padding:13px;min-height:104px;display:flex;flex-direction:column;justify-content:space-between;gap:8px}
+    .kpi:before{content:"";position:absolute;inset:0 0 auto 0;height:4px;background:linear-gradient(90deg,var(--primary),var(--primary2))}
+    .kpi .name{font-size:12px;color:var(--muted);font-weight:850}
+    .kpi .value{font-size:24px;font-weight:900;letter-spacing:0;line-height:1.08}
+    .kpi .sub{font-size:12px;color:var(--muted)}
+    .badge{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:4px 9px;font-size:12px;font-weight:900;white-space:nowrap}
+    .badge:before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor;opacity:.9}
+    .ok{background:var(--ok-bg);color:var(--ok)}
+    .warn{background:var(--warn-bg);color:var(--warn)}
+    .ng{background:var(--ng-bg);color:var(--ng)}
+    .neutral{background:var(--neutral-bg);color:var(--neutral)}
+    .warnings{padding:0 18px 16px}
+    .warning-item{border-radius:8px;padding:10px 12px;margin-top:8px;background:var(--warn-bg);color:#7a4700;border:1px solid #f4d48b;font-size:13px;font-weight:650}
+    .warning-item.ng{background:var(--ng-bg);color:var(--ng);border-color:#ffb4ad}
+    .warning-item.ok{background:var(--ok-bg);color:var(--ok);border-color:#b7ebc9}
+    .split{display:grid;grid-template-columns:1.05fr .95fr;gap:14px;padding:14px 16px;border-bottom:1px solid var(--line)}
+    .dist-card,.mini-card{border:1px solid var(--line);background:#fff;border-radius:8px;padding:14px}
+    .dist-card h3,.mini-card h3{font-size:15px;margin:0 0 10px}
+    .dist-note{font-size:12px;color:var(--muted);margin:10px 0 0}
+    .dist-row{display:grid;grid-template-columns:62px 1fr 58px;gap:10px;align-items:center;margin:8px 0;font-size:12px;color:#475467}
+    .bar{height:10px;border-radius:999px;background:#eef2f6;overflow:hidden;border:1px solid #e2e8f0}
+    .bar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#1d4ed8,#0f766e)}
+    .mini-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .mini-metric{border:1px solid #e5e7eb;border-radius:8px;background:#f8fafc;padding:10px;min-width:0}
+    .mini-metric .mname{font-size:11px;color:var(--muted);font-weight:850}
+    .mini-metric .mvalue{font-family:var(--mono);font-size:16px;font-weight:900;margin-top:2px}
+    .table-wrap{overflow:visible;padding:0 16px 16px}
+    table{width:100%;border-collapse:collapse;table-layout:fixed;min-width:0}
+    th,td{border-bottom:1px solid var(--line);padding:10px 8px;text-align:left;vertical-align:top;overflow-wrap:anywhere;word-break:normal}
+    th{position:sticky;top:0;background:#f8fafc;color:#475467;font-size:12px;z-index:1}
+    tbody tr:hover{background:#fbfdff}
+    td.num{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:normal}
+    td.small{font-size:12px;color:var(--muted)}
+    #resultTable th:nth-child(1),#resultTable td:nth-child(1){width:18%}
+    #resultTable th:nth-child(2),#resultTable td:nth-child(2){width:23%}
+    #resultTable th:nth-child(3),#resultTable td:nth-child(3){width:15%}
+    #resultTable th:nth-child(4),#resultTable td:nth-child(4){width:11%}
+    #resultTable th:nth-child(5),#resultTable td:nth-child(5){width:33%}
+    .detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:14px 16px}
+    .calcbox{border:1px solid var(--line);border-radius:8px;background:#fff;overflow:hidden}
+    .calcbox h3{font-size:15px;margin:0;padding:12px 14px;background:#f8fafc;border-bottom:1px solid var(--line)}
+    .calcbox .body{padding:12px 14px;color:#475467;font-size:13px}
+    .formula{font-family:var(--mono);background:#f4f7fb;border:1px solid #e0e7f0;border-radius:8px;padding:9px 10px;margin:8px 0;overflow:visible;overflow-wrap:anywhere;word-break:normal;white-space:normal;color:#243044;font-size:12px}
+    .notice{margin:14px 16px;padding:12px 14px;background:#f8fafc;border:1px solid var(--line);border-radius:8px;color:#475467;font-size:13px}
+    .pillbar{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+    .pill{display:inline-flex;border:1px solid #d7deea;border-radius:999px;padding:5px 9px;font-size:12px;color:#475467;background:#fff;font-weight:800}
+    .check-list{margin:0;padding-left:1.2em}
+    .check-list li{margin:5px 0}
+    .hidden{display:none !important}
+    .footer-note{font-size:12px;color:var(--muted);padding:0 16px 16px}
+    .friction-matrix{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}
+    .friction-title{font-size:12px;color:#344054;font-weight:900;margin:8px 0 4px}
+    .field-help{margin:4px 0 0;color:var(--muted);font-size:11px;line-height:1.35}
+    .thermal-map{margin:10px 0 12px;border:1px solid var(--line);border-radius:8px;background:#f8fafc;padding:10px;min-width:0}
+    .thermal-map-title{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;font-weight:900;color:#344054;margin-bottom:8px}
+    .thermal-map-title small{font-size:11px;color:var(--muted);font-weight:800}
+    .thermal-map-intro{margin:0 0 8px;color:#667085;font-size:11px;line-height:1.45}
+    .dim-token{display:inline-grid;place-items:center;width:21px;height:21px;border-radius:50%;color:#fff;font-size:12px;font-weight:900;line-height:1;vertical-align:middle;flex:0 0 auto}
+    .dim-token.blue{background:#1d4ed8}
+    .dim-token.green{background:#0f766e}
+    .dim-token.amber{background:#b76e00}
+    .dim-token.rose{background:#be123c}
+    label .dim-token{margin-right:6px}
+    .thermal-dimension-guide{display:grid;gap:7px;margin-top:8px}
+    .dim-guide-item{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:start;padding:8px;border:1px solid #e2e8f0;border-radius:8px;background:#fff}
+    .dim-guide-item strong{display:block;color:#1f2937;font-size:12px;line-height:1.35}
+    .dim-guide-item span:last-child{display:block;color:#667085;font-size:11px;line-height:1.4;margin-top:2px}
+    .thermal-note-list{display:grid;gap:4px;margin-top:8px;font-size:11px;line-height:1.35;color:#475467}
+    .thermal-note-list span{display:block}
+    .summary-focus{padding:14px 16px;border-bottom:1px solid var(--line);background:#fff}
+    .summary-focus h3{font-size:15px;margin:0 0 10px;color:#1f2937}
+    .summary-table-wrap{overflow:visible;border:1px solid var(--line);border-radius:8px;background:#fff}
+    .summary-table{min-width:0}
+    .summary-table th,.summary-table td{font-size:13px;vertical-align:top}
+    .summary-table th:nth-child(1),.summary-table td:nth-child(1){width:14%}
+    .summary-table th:nth-child(2),.summary-table td:nth-child(2){width:22%}
+    .summary-table th:nth-child(3),.summary-table td:nth-child(3){width:18%}
+    .summary-table th:nth-child(4),.summary-table td:nth-child(4){width:15%}
+    .summary-table th:nth-child(5),.summary-table td:nth-child(5){width:11%}
+    .summary-table th:nth-child(6),.summary-table td:nth-child(6){width:20%}
+    .summary-table td.value{font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:normal}
+    .summary-table td.small{min-width:0;line-height:1.45}
+    .temperature-review{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;padding:14px 16px}
+    .temp-card{border:1px solid var(--line);border-radius:8px;background:#fff;padding:12px;min-width:0}
+    .temp-card h3{font-size:14px;margin:0 0 8px;color:#1f2937}
+    .temp-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+    .temp-main{font-family:var(--mono);font-weight:900;font-size:17px}
+    .temp-body{font-size:12px;color:#475467;line-height:1.55}
+    .temp-source{margin-top:8px;font-size:11px;color:var(--muted);line-height:1.45}
+    .vars-table{min-width:0}
+    .vars-table td:first-child{font-family:var(--mono);font-weight:900;white-space:nowrap;color:#1f2937}
+    .vars-table th:nth-child(1),.vars-table td:nth-child(1){width:16%}
+    .vars-table th:nth-child(2),.vars-table td:nth-child(2){width:30%}
+    .vars-table th:nth-child(3),.vars-table td:nth-child(3){width:16%}
+    .vars-table th:nth-child(4),.vars-table td:nth-child(4){width:38%}
+    .vars-table td:nth-child(3){font-family:var(--mono);white-space:normal}
+    .subtle-note{font-size:12px;color:var(--muted);margin:8px 0 0}
+    .overall-banner{margin:14px 16px 0;border:1px solid var(--line);border-left-width:6px;border-radius:10px;padding:15px 16px;background:#fff;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center}
+    .overall-banner.ok{border-left-color:var(--ok);background:var(--ok-bg)}
+    .overall-banner.warn{border-left-color:var(--warn);background:var(--warn-bg)}
+    .overall-banner.ng{border-left-color:var(--ng);background:var(--ng-bg)}
+    .overall-banner.neutral{border-left-color:var(--neutral);background:var(--neutral-bg)}
+    .overall-title{font-size:20px;font-weight:950;line-height:1.2}
+    .overall-detail{margin-top:4px;color:#475467;font-size:12px;font-weight:750}
+    .overall-count{font-family:var(--mono);font-size:12px;font-weight:900;text-align:right}
+    .input-error{border-color:var(--ng)!important;box-shadow:0 0 0 3px rgba(180,35,24,.10)!important}
+    .section-note{margin:0 0 12px;padding:9px 10px;border-radius:8px;background:#eef4ff;color:#344054;font-size:12px;border:1px solid #d6e4ff}
+    details.advanced{margin-top:12px;border:1px solid var(--line);border-radius:8px;background:#fbfcfe;padding:0 10px}
+    details.advanced summary{cursor:pointer;padding:10px 0;font-weight:900;color:#344054;font-size:12px}
+    details.advanced[open] summary{border-bottom:1px solid var(--line);margin-bottom:10px}
+
+    /* Desktop app shell: 入力欄と出力欄を完全に独立したスクロール領域にする */
+    @media (min-width:1121px){
+      html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+      body{display:grid;grid-template-rows:auto minmax(0,1fr)}
+      header.hero{width:100%;flex:0 0 auto}
+      main.wrap{width:100%;height:100%;min-height:0;overflow:hidden;align-items:stretch;padding-bottom:22px;box-sizing:border-box}
+      .inputs-panel{position:relative;top:auto;height:100%;max-height:none;min-height:0;min-width:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-gutter:stable}
+      .results{height:100%;min-height:0;min-width:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-gutter:stable;padding-right:4px}
+      .results > .panel{flex:0 0 auto}
+      .table-wrap,.summary-table-wrap,.formula{overscroll-behavior:contain;max-width:100%;box-sizing:border-box}
+    }
+
+    @media (max-width:1120px){
+      main.wrap{grid-template-columns:1fr}
+      .inputs-panel{position:static;max-height:none}
+      .hero-content{grid-template-columns:1fr}
+      .hero-chips{justify-content:flex-start;max-width:none}
+      .split{grid-template-columns:1fr}
+      .detail-grid{grid-template-columns:1fr}
+      .result-nav{top:0}
+    }
+    @media (max-width:900px){
+      .friction-matrix{grid-template-columns:1fr}
+      .buttons{grid-template-columns:repeat(2,minmax(0,1fr))}
+    }
+    @media (max-width:720px){
+      body{font-size:14px}
+      header.hero{padding:10px}
+      .hero-card{padding:14px}
+      h1{font-size:22px}
+      .lead{font-size:13px}
+      .hero-chips{display:none}
+      main.wrap{padding:0 10px 26px;gap:12px}
+      .grid2,.grid3,.kpi-grid,.mini-grid{grid-template-columns:1fr}
+      .grid2 > .field > label,.grid3 > .field > label{min-height:0}
+      .thermal-schematic{grid-template-columns:1fr;min-height:0}
+      .thermal-side{grid-template-columns:1fr 1fr}
+      .thermal-joint{height:150px}
+      .panel-title,.section,.kpi-grid,.split,.detail-grid,.table-wrap,.warnings,.notice,.footer-note,.summary-focus,.temperature-review{padding-left:12px;padding-right:12px}
+      .buttons{grid-template-columns:repeat(2,minmax(0,1fr));padding:10px}
+      .result-nav{gap:6px;overflow:visible;flex-wrap:wrap;scrollbar-width:auto}
+      .result-nav a{white-space:normal;flex:1 1 calc(50% - 6px);min-width:130px}
+      .results > .panel{scroll-margin-top:132px}
+      .table-wrap{padding-top:12px}
+      table,.summary-table,.vars-table{min-width:0}
+      .table-wrap table,.summary-table,.vars-table,
+      .table-wrap thead,.summary-table thead,.vars-table thead,
+      .table-wrap tbody,.summary-table tbody,.vars-table tbody,
+      .table-wrap tr,.summary-table tr,.vars-table tr,
+      .table-wrap th,.summary-table th,.vars-table th,
+      .table-wrap td,.summary-table td,.vars-table td{display:block;width:100% !important}
+      .table-wrap thead,.summary-table thead,.vars-table thead{position:absolute;width:1px !important;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+      .table-wrap tr,.summary-table tr,.vars-table tr{border:1px solid var(--line);border-radius:8px;margin:0 0 10px;background:#fff;overflow:hidden}
+      .table-wrap td,.summary-table td,.vars-table td{display:grid !important;grid-template-columns:minmax(88px,34%) minmax(0,1fr);gap:8px;align-items:start;border-bottom:1px solid var(--line);text-align:left}
+      .table-wrap td .badge,.summary-table td .badge,.vars-table td .badge{justify-self:start;align-self:start}
+      .table-wrap td:last-child,.summary-table td:last-child,.vars-table td:last-child{border-bottom:none}
+      .table-wrap td::before,.summary-table td::before,.vars-table td::before{color:var(--muted);font-size:11px;font-weight:850;line-height:1.4}
+      #resultTable td:nth-child(1)::before{content:"項目"}
+      #resultTable td:nth-child(2)::before{content:"値"}
+      #resultTable td:nth-child(3)::before{content:"安全率/利用率"}
+      #resultTable td:nth-child(4)::before{content:"判定"}
+      #resultTable td:nth-child(5)::before{content:"備考"}
+      .summary-table td:nth-child(1)::before{content:"判定対象"}
+      .summary-table td:nth-child(2)::before{content:"表示値"}
+      .summary-table td:nth-child(3)::before{content:"限界/基準"}
+      .summary-table td:nth-child(4)::before{content:"安全率/利用率"}
+      .summary-table td:nth-child(5)::before{content:"OK判定"}
+      .summary-table td:nth-child(6)::before{content:"評価根拠"}
+      .vars-table td:nth-child(1)::before{content:"記号"}
+      .vars-table td:nth-child(2)::before{content:"指している量"}
+      .vars-table td:nth-child(3)::before{content:"主な単位"}
+      .vars-table td:nth-child(4)::before{content:"使い方"}
+      td.num{text-align:left}
+    }
+    @media print{body{background:#fff}.hero-card{box-shadow:none;color:#000;background:#fff;border:1px solid #ddd}.hero-chip{color:#000;border-color:#ddd;background:#fff}.result-nav{display:none}main.wrap{display:block;max-width:none}.panel{box-shadow:none;margin-bottom:16px;break-inside:avoid}.inputs-panel{display:none}.buttons{display:none}.kpi-grid{grid-template-columns:repeat(3,1fr)}th{position:static}.table-wrap,.summary-table-wrap{overflow:visible}}
+  </style>
+</head>
+<body>
+  <header class="hero">
+    <div class="hero-card">
+      <div class="hero-content">
+        <div>
+          <h1>JISメートルねじ 締結初期判断 設計計算アプリ</h1>
+          <p class="lead">締結トルク、強度区分、呼び径、摩擦係数から軸力範囲と主要な静的判定を確認します。左で条件を調整し、右でサマリ、詳細、式を確認できます。</p>
+        </div>
+        <div class="hero-chips">
+          <span class="hero-chip">単独HTML</span>
+          <span class="hero-chip">v3.7 判定有効性・物理状態対応</span>
+          <span class="hero-chip">JIS B 0205 / B 1082 系</span>
+          <span class="hero-chip">JIS B 1051・B 1054-1 強度区分</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <aside class="panel inputs-panel">
+      <h2 class="panel-title">入力 <small>値を変えると自動再計算</small></h2>
+
+      <div class="section">
+        <p class="section-title"><span class="title-text">基本条件</span><span class="hint">必須</span></p>
+        <div class="field unit">
+          <label for="torque">締結トルク T</label>
+          <input id="torque" type="number" step="0.1" min="0" value="1" />
+          <span>N·m</span>
+        </div>
+        <div class="grid2">
+          <div class="field">
+            <label for="propertyClass">ねじ強度区分</label>
+            <select id="propertyClass"></select>
+          </div>
+          <div class="field">
+            <label for="threadSize">ねじ呼び径</label>
+            <select id="threadSize"></select>
+          </div>
+        </div>
+        <div class="grid2">
+          <div class="field">
+            <label for="pitchMode">ねじ規格</label>
+            <select id="pitchMode">
+              <option value="coarse">JIS B 0205 メートル並目</option>
+              <option value="fine">JIS B 0205 メートル細目</option>
+              <option value="custom">カスタムピッチ</option>
+            </select>
+          </div>
+          <div class="field" id="finePitchBox">
+            <label for="finePitch">細目ピッチ</label>
+            <select id="finePitch"></select>
+          </div>
+          <div class="field unit hidden" id="customPitchBox">
+            <label for="customPitch">ピッチ P</label>
+            <input id="customPitch" type="number" step="0.01" min="0.05" value="1.25" />
+            <span>mm</span>
+          </div>
+        </div>
+        <div class="field">
+          <label>摩擦係数入力</label>
+          <p class="field-help">代表値は公称軸力、最小値は最大軸力側、最大値は最小残留軸力側の評価に使います。min ≤ 代表 ≤ max を推奨します。</p>
+          <div class="friction-title">ねじ面摩擦係数 μ<sub>G</sub>（おねじ・めねじフランク間）</div>
+          <div class="friction-matrix">
+            <div class="field unit"><label for="muThreadMin">最小 μ<sub>G,min</sub></label><input id="muThreadMin" type="number" step="0.01" min="0" value="0.15" /><span>—</span></div>
+            <div class="field unit"><label for="muThread">代表 μ<sub>G,nom</sub></label><input id="muThread" type="number" step="0.01" min="0" value="0.25" /><span>—</span></div>
+            <div class="field unit"><label for="muThreadMax">最大 μ<sub>G,max</sub></label><input id="muThreadMax" type="number" step="0.01" min="0" value="0.45" /><span>—</span></div>
+          </div>
+          <div class="friction-title">座面摩擦係数 μ<sub>K</sub>（ボルト頭/ナット座面）</div>
+          <div class="friction-matrix">
+            <div class="field unit"><label for="muBearingMin">最小 μ<sub>K,min</sub></label><input id="muBearingMin" type="number" step="0.01" min="0" value="0.15" /><span>—</span></div>
+            <div class="field unit"><label for="muBearing">代表 μ<sub>K,nom</sub></label><input id="muBearing" type="number" step="0.01" min="0" value="0.25" /><span>—</span></div>
+            <div class="field unit"><label for="muBearingMax">最大 μ<sub>K,max</sub></label><input id="muBearingMax" type="number" step="0.01" min="0" value="0.45" /><span>—</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section">
+        <p class="section-title"><span class="title-text">温度条件・材料強度補正</span><span class="hint">任意</span></p>
+        <label class="toggle-line"><input id="useTempCorrection" type="checkbox" />温度依存性を反映する</label>
+        <p class="field-help">ON時は、登録温度範囲内または出典付き直接値だけを正式判定へ使います。表外・未登録は端点値や室温値で代用せず「判定不能」とします。</p>
+        <div class="grid2 temp-input-grid">
+          <div class="field unit">
+            <label for="boltTempC">ボルト平均温度 T<sub>bolt</sub></label>
+            <input id="boltTempC" type="number" min="-50" max="600" step="1" value="20" />
+            <span>°C</span>
+          </div>
+          <div class="field unit">
+            <label for="femaleTempC">めねじ材・締結材平均温度 T<sub>int</sub></label>
+            <input id="femaleTempC" type="number" min="-50" max="600" step="1" value="20" />
+            <span>°C</span>
+          </div>
+        </div>
+        <label class="toggle-line"><input id="linkMaterialTemperatures" type="checkbox" checked />ボルト平均温度と締結材平均温度を同じにする</label>
+        <div class="grid2 temp-input-grid">
+          <div class="field unit">
+            <label for="manualBoltStrengthFactor">ボルト強度補正係数 手入力 k<sub>bolt</sub></label>
+            <input id="manualBoltStrengthFactor" type="number" min="0.01" max="1.2" step="0.01" placeholder="自動" />
+            <span>—</span>
+          </div>
+          <div class="field unit">
+            <label for="manualFemaleStrengthFactor">めねじ材強度補正係数 手入力 k<sub>int</sub></label>
+            <input id="manualFemaleStrengthFactor" type="number" min="0.01" max="1.2" step="0.01" placeholder="自動" />
+            <span>—</span>
+          </div>
+        </div>
+        <details class="advanced">
+          <summary>物性別の使用温度値を直接入力（正式判定用）</summary>
+          <p class="field-help">直接値を判定に使うには、使用温度を含む出典・材料証明番号も入力してください。空欄は自動表または参考係数を使います。</p>
+          <div class="grid3 temp-input-grid">
+            <div class="field unit"><label for="manualBoltSyT">ボルト Sy/Rp0.2(T)</label><input id="manualBoltSyT" type="number" min="1" step="1" placeholder="自動" /><span>MPa</span></div>
+            <div class="field unit"><label for="manualBoltProofT">ボルト proof(T)</label><input id="manualBoltProofT" type="number" min="1" step="1" placeholder="自動" /><span>MPa</span></div>
+            <div class="field unit"><label for="manualBoltRmT">ボルト Rm(T)</label><input id="manualBoltRmT" type="number" min="1" step="1" placeholder="自動" /><span>MPa</span></div>
+          </div>
+          <div class="grid3 temp-input-grid">
+            <div class="field unit"><label for="manualFemaleSyT">めねじ Sy,int(T)</label><input id="manualFemaleSyT" type="number" min="1" step="1" placeholder="自動" /><span>MPa</span></div>
+            <div class="field unit"><label for="manualFemaleSuT">めねじ Su,int(T)</label><input id="manualFemaleSuT" type="number" min="1" step="1" placeholder="自動" /><span>MPa</span></div>
+            <div class="field unit"><label for="manualBearingAllowT">座面許容面圧(T)</label><input id="manualBearingAllowT" type="number" min="1" step="1" placeholder="自動" /><span>MPa</span></div>
+          </div>
+          <div class="field"><label for="temperatureSource">出典・材料証明番号・適用温度範囲</label><input id="temperatureSource" type="text" placeholder="例: ミルシート No.1234 / 20〜300℃" /></div>
+        </details>
+      </div>
+
+      <div class="section">
+        <p class="section-title"><span class="title-text">線膨張差による軸力変動</span><span class="hint">任意・軸力補正</span></p>
+        <label class="toggle-line"><input id="useThermalPreload" type="checkbox" />線膨張差による軸力変動を反映する</label>
+        <p class="field-help">ボルトの自由伸び量δbと、座面間で圧縮される締結体の自由伸び量δcの差からΔFを推定します。</p>
+        <div id="thermalPreloadOptions" class="hidden">
+          <div class="thermal-map" aria-label="線膨張軸力計算で使用する入力値の説明">
+            <div class="thermal-map-title">入力値の説明 <small>図は省略</small></div>
+            <p class="thermal-map-intro">線膨張差の計算では、ボルト側の自由伸び量δbと締結体側の自由伸び量δcを別々に見積もります。下記の番号は、そのまま入力欄の番号に対応します。</p>
+            <div class="thermal-dimension-guide" aria-label="入力値と入力欄の対応">
+              <div class="dim-guide-item"><span class="dim-token amber">1</span><div><strong>L<sub>g</sub> 座面間の締結体厚さ</strong><span>ボルト頭または座金が当たる上座面から、ナットまたはめねじ側の下座面までの板厚方向の長さです。通しボルトで複数板を締結する場合は、挟まれている板厚の合計を目安にします。</span></div></div>
+              <div class="dim-guide-item"><span class="dim-token blue">2</span><div><strong>L<sub>b,eff</sub> ボルト有効伸び長さ</strong><span>ボルト頭側の座面から、ナットまたはめねじ側で軸力を受ける反力点までの長さです。ボルトが温度変化で自由に伸びようとする長さδbの計算に使います。</span></div></div>
+              <div class="dim-guide-item"><span class="dim-token green">3</span><div><strong>L<sub>c,eff</sub> 締結体有効圧縮長さ</strong><span>締結体が温度変化で自由に伸びようとする長さδcの計算に使います。簡易推定では、通常はL<sub>g</sub>と同じく上座面から下座面までとして扱います。</span></div></div>
+              <div class="dim-guide-item"><span class="dim-token rose">4</span><div><strong>A<sub>c,eff</sub> 締結体有効圧縮面積</strong><span>座面直下で圧縮を受ける代表面積です。長さではありません。簡易推定では、この面積と締結体材料のEから締結体圧縮剛性k<sub>c</sub>を見積もります。</span></div></div>
+            </div>
+            <div class="thermal-note-list">
+              <span>δb = αbolt · Lb,eff · (Tbolt − Tref)</span>
+              <span>δc = αclamp · Lc,eff · (Tint − Tref)</span>
+            </div>
+          </div>
+          <div class="grid2 temp-input-grid">
+            <div class="field unit">
+              <label for="thermalRefC">組立/締付け時の基準温度 T<sub>ref</sub></label>
+              <input id="thermalRefC" type="number" min="-50" max="600" step="1" value="20" />
+              <span>°C</span>
+            </div>
+            <div class="field">
+              <label for="thermalStiffnessMode">剛性の入力方式</label>
+              <select id="thermalStiffnessMode">
+                <option value="estimate" selected>簡易推定：長さ・面積と材料プリセットから計算</option>
+                <option value="direct">詳細入力：ボルト/締結体剛性を直接指定</option>
+              </select>
+            </div>
+          </div>
+          <label class="toggle-line"><input id="autoThermalGeometry" type="checkbox" checked />下記の長さ・面積を座面/穴形状から自動設定する</label>
+          <div class="grid2 temp-input-grid">
+            <div class="field">
+              <label for="thermalJointType">接合形式</label>
+              <select id="thermalJointType">
+                <option value="throughNut" selected>通しボルト+ナット</option>
+                <option value="tapped">めねじ穴</option>
+                <option value="user">ユーザー指定を維持</option>
+              </select>
+            </div>
+            <div class="field unit">
+              <label for="gripLength"><span class="dim-token amber">1</span>座面間の締結体厚さ L<sub>g</sub></label>
+              <input id="gripLength" type="number" min="0.1" step="0.1" value="10" />
+              <span>mm</span>
+            </div>
+          </div>
+          <div id="thermalExpansionLengthInputs">
+            <div class="grid2 temp-input-grid">
+              <div class="field unit">
+                <label for="boltEffectiveLength"><span class="dim-token blue">2</span>ボルト有効伸び長さ L<sub>b,eff</sub>（頭座面〜反力点）</label>
+                <input id="boltEffectiveLength" type="number" min="0.1" step="0.1" value="18" />
+                <span>mm</span>
+              </div>
+              <div class="field unit">
+                <label for="clampEffectiveLength"><span class="dim-token green">3</span>締結体有効圧縮長さ L<sub>c,eff</sub>（座面間）</label>
+                <input id="clampEffectiveLength" type="number" min="0.1" step="0.1" value="10" />
+                <span>mm</span>
+              </div>
+            </div>
+          </div>
+          <div id="thermalEstimateInputs">
+            <div class="field unit">
+              <label for="clampEffectiveArea"><span class="dim-token rose">4</span>締結体有効圧縮面積 A<sub>c,eff</sub>（座面直下の簡易面積）</label>
+              <input id="clampEffectiveArea" type="number" min="0.1" step="0.1" value="98" />
+              <span>mm²</span>
+            </div>
+          </div>
+          <div id="thermalDirectInputs" class="hidden">
+            <div class="grid2 temp-input-grid">
+              <div class="field unit">
+                <label for="boltStiffnessKNmm">ボルト軸方向剛性 k<sub>b</sub></label>
+                <input id="boltStiffnessKNmm" type="number" min="0.001" step="0.1" placeholder="自動" />
+                <span>kN/mm</span>
+              </div>
+              <div class="field unit">
+                <label for="clampStiffnessKNmm">締結体圧縮剛性 k<sub>c</sub></label>
+                <input id="clampStiffnessKNmm" type="number" min="0.001" step="0.1" placeholder="自動" />
+                <span>kN/mm</span>
+              </div>
+            </div>
+          </div>
+          <div class="grid2 temp-input-grid">
+            <div class="field unit">
+              <label for="manualBoltElasticModulus">ボルトE 手入力</label>
+              <input id="manualBoltElasticModulus" type="number" min="1" step="1000" placeholder="プリセット" />
+              <span>MPa</span>
+            </div>
+            <div class="field unit">
+              <label for="manualBoltAlpha">ボルトα 手入力</label>
+              <input id="manualBoltAlpha" type="number" min="0" step="0.1" placeholder="プリセット" />
+              <span>×10⁻⁶/K</span>
+            </div>
+          </div>
+          <div class="grid2 temp-input-grid">
+            <div class="field unit">
+              <label for="manualClampElasticModulus">締結体/被締結材E 手入力</label>
+              <input id="manualClampElasticModulus" type="number" min="1" step="1000" placeholder="プリセット" />
+              <span>MPa</span>
+            </div>
+            <div class="field unit">
+              <label for="manualClampAlpha">締結体/被締結材α 手入力</label>
+              <input id="manualClampAlpha" type="number" min="0" step="0.1" placeholder="プリセット" />
+              <span>×10⁻⁶/K</span>
+            </div>
+          </div>
+          <p class="field-help" id="thermalMaterialNote">E・αは材料プリセット値を初期値として参照します。被締結材がめねじ材と異なる場合は、締結体/被締結材E・αを手入力で上書きしてください。</p>
+        </div>
+      </div>
+
+      <div class="section">
+        <p class="section-title"><span class="title-text">座面・穴形状</span><span class="hint">軸力・座面面圧</span></p>
+        <div class="field">
+          <label for="headStyle">座面外径の自動概算</label>
+          <select id="headStyle">
+            <option value="hex">六角ボルト/ナット相当：Dₒ ≒ 1.5d</option>
+            <option value="cap">六角穴付きボルト相当：Dₒ ≒ 1.45d</option>
+            <option value="washer">平座金あり：Dₒ ≒ 2.0d</option>
+            <option value="flange">フランジ相当：Dₒ ≒ 1.8d</option>
+            <option value="user">ユーザー指定を維持</option>
+          </select>
+        </div>
+        <label class="toggle-line"><input id="autoGeometry" type="checkbox" checked />呼び径変更時に座面外径・穴径・ねじ込み長さを自動更新</label>
+        <div class="grid2 geometry-grid">
+          <div class="field unit">
+            <label for="bearingOuter">座面接触外径 D<sub>o</sub></label>
+            <input id="bearingOuter" type="number" step="0.1" min="0" value="15" />
+            <span>mm</span>
+          </div>
+          <div class="field unit">
+            <label for="holeDia">穴径/座面内径 d<sub>h</sub></label>
+            <input id="holeDia" type="number" step="0.1" min="0" value="11" />
+            <span>mm</span>
+          </div>
+        </div>
+        <div class="field">
+          <label for="bearingMeanMode">座面摩擦等価径 D<sub>Km</sub></label>
+          <select id="bearingMeanMode">
+            <option value="wear">簡易：D<sub>Km</sub>=(D<sub>o</sub>+d<sub>h</sub>)/2</option>
+            <option value="pressure">均一面圧：D<sub>Km</sub>=2/3·(D<sub>o</sub>³-d<sub>h</sub>³)/(D<sub>o</sub>²-d<sub>h</sub>²)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="section">
+        <p class="section-title"><span class="title-text">締付けばらつき・判定基準</span><span class="hint">安全率用</span></p>
+        <div class="field">
+          <label for="scatterPreset">締付け管理プリセット</label>
+          <select id="scatterPreset">
+            <option value="manual">手入力を維持</option>
+            <option value="torque25" selected>トルク法一般：軸力ばらつき ±25%</option>
+            <option value="managed15">潤滑・工具校正あり：軸力ばらつき ±15%</option>
+            <option value="direct10">直接軸力管理相当：軸力ばらつき ±10%</option>
+          </select>
+        </div>
+        <div class="grid2">
+          <div class="field unit">
+            <label for="scatterPct">軸力ばらつき</label>
+            <input id="scatterPct" type="number" step="1" min="0" max="80" value="25" />
+            <span>±%</span>
+          </div>
+          <div class="field unit">
+            <label for="relaxPct">軸力低下率</label>
+            <input id="relaxPct" type="number" step="1" min="0" max="80" value="10" />
+            <span>%</span>
+          </div>
+        </div>
+        <div class="grid3">
+          <div class="field unit">
+            <label for="targetFs">要求安全率</label>
+            <input id="targetFs" type="number" step="0.1" min="1" value="1.5" />
+            <span>—</span>
+          </div>
+          <div class="field unit">
+            <label for="preloadLimitFactor">締付け上限係数</label>
+            <input id="preloadLimitFactor" type="number" step="0.05" min="0.1" max="0.95" value="0.70" />
+            <span>×Sy</span>
+          </div>
+          <div class="field unit">
+            <label for="jointConstant">外力ボルト分担率 C</label>
+            <input id="jointConstant" type="number" step="0.01" min="0" max="0.95" value="0.25" />
+            <span>—</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="section">
+        <p class="section-title"><span class="title-text">外力条件</span><span class="hint">0なら締付けのみ</span></p>
+        <div class="grid2">
+          <div class="field unit">
+            <label for="boltCount">本数</label>
+            <input id="boltCount" type="number" step="1" min="1" value="1" />
+            <span>本</span>
+          </div>
+          <div class="field unit">
+            <label for="axialLoadTotal">外部軸方向引張荷重 合計</label>
+            <input id="axialLoadTotal" type="number" step="10" min="0" value="0" />
+            <span>N</span>
+          </div>
+        </div>
+        <div class="grid2">
+          <div class="field unit">
+            <label for="shearLoadTotal">外部せん断荷重 合計</label>
+            <input id="shearLoadTotal" type="number" step="10" min="0" value="0" />
+            <span>N</span>
+          </div>
+          <div class="field">
+            <label for="shearPlane">直接せん断の断面</label>
+            <select id="shearPlane">
+              <option value="thread">ねじ部断面</option>
+              <option value="shank">軸部断面</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label>締結体すべり面摩擦係数 μ<sub>J</sub></label>
+          <div class="friction-matrix">
+            <div class="field unit"><label for="jointFrictionMin">最小 μ<sub>J,min</sub></label><input id="jointFrictionMin" type="number" step="0.01" min="0" value="0.15" /><span>—</span></div>
+            <div class="field unit"><label for="jointFriction">代表 μ<sub>J,nom</sub></label><input id="jointFriction" type="number" step="0.01" min="0" value="0.25" /><span>—</span></div>
+            <div class="field unit"><label for="jointFrictionMax">最大 μ<sub>J,max</sub></label><input id="jointFrictionMax" type="number" step="0.01" min="0" value="0.45" /><span>—</span></div>
+          </div>
+          <p class="field-help">すべり安全率は保守側として μ<sub>J,min</sub> と最小残留軸力を使います。</p>
+        </div>
+        <div class="field unit">
+          <label for="slipPlanes">すべり面数</label>
+          <input id="slipPlanes" type="number" step="1" min="1" value="1" />
+          <span>面</span>
+        </div>
+      </div>
+
+      <div class="section">
+        <p class="section-title"><span class="title-text">ねじ山・座面強度条件</span><span class="hint">局所評価を追加</span></p>
+        <div class="grid2">
+          <div class="field unit">
+            <label for="engagementLength">有効ねじ込み長さ L<sub>e</sub></label>
+            <input id="engagementLength" type="number" step="0.1" min="0" value="10" />
+            <span>mm</span>
+          </div>
+          <div class="field unit">
+            <label for="threadEfficiency">ねじ山有効係数 η</label>
+            <input id="threadEfficiency" type="number" step="0.05" min="0.3" max="1" value="0.85" />
+            <span>—</span>
+          </div>
+        </div>
+        <div class="field">
+          <label for="threadLoadModel">ねじ山荷重分担モデル</label>
+          <select id="threadLoadModel">
+            <option value="literature" selected>文献代表値：第1〜6山 = 34/23/16/11/9/7%</option>
+            <option value="conservative">保守近似：第1山34%、残りを逓減配分</option>
+            <option value="uniform">均等分担：Le/P山で等分</option>
+            <option value="custom">ユーザー指定：第1山分担率を指定</option>
+          </select>
+        </div>
+        <div class="field unit" id="firstThreadShareBox">
+          <label for="firstThreadShare">第1山分担率 r<sub>1</sub></label>
+          <input id="firstThreadShare" type="number" step="1" min="1" max="100" value="34" />
+          <span>%</span>
+        </div>
+        <div class="field">
+          <label for="femaleMaterialPreset">めねじ材プリセット</label>
+          <select id="femaleMaterialPreset"></select>
+          <p class="field-help" id="femaleMaterialNote">材料プリセットは室温・標準材の代表/下限目安です。実際の熱処理、板厚、加工硬化、鋳造品質、ミルシート値で確認してください。</p>
+          <label class="toggle-line"><input id="linkBearingToFemale" type="checkbox" checked />座面許容面圧も、めねじ材プリセット値に連動する</label>
+        </div>
+        <div class="grid2">
+          <div class="field unit">
+            <label for="femaleYield">めねじ材 下降伏点/0.2%耐力 S<sub>y,int</sub></label>
+            <input id="femaleYield" type="number" step="5" min="1" value="245" />
+            <span>MPa</span>
+          </div>
+          <div class="field unit">
+            <label for="femaleUltimate">めねじ材 引張強さ S<sub>u,int</sub></label>
+            <input id="femaleUltimate" type="number" step="5" min="1" value="400" />
+            <span>MPa</span>
+          </div>
+        </div>
+        <div class="field">
+          <label for="threadUltimateMethod">ねじ山終局せん断強さの算出方法</label>
+          <select id="threadUltimateMethod">
+            <option value="factor" selected>引張強さ×係数（参考評価）</option>
+            <option value="direct">終局せん断強さを直接入力</option>
+            <option value="none">終局ストリッピングを評価しない</option>
+          </select>
+        </div>
+        <div class="grid2" id="threadUltimateFactorInputs">
+          <div class="field unit"><label for="boltTauUltimateFactor">ボルト kτu</label><input id="boltTauUltimateFactor" type="number" min="0.01" max="1" step="0.01" value="0.60" /><span>×Rm</span></div>
+          <div class="field unit"><label for="femaleTauUltimateFactor">めねじ kτu</label><input id="femaleTauUltimateFactor" type="number" min="0.01" max="1" step="0.01" value="0.60" /><span>×Su</span></div>
+        </div>
+        <div class="grid2 hidden" id="threadUltimateDirectInputs">
+          <div class="field unit"><label for="boltTauUltimate">ボルト τu,bolt</label><input id="boltTauUltimate" type="number" min="1" step="1" placeholder="直接値" /><span>MPa</span></div>
+          <div class="field unit"><label for="femaleTauUltimate">めねじ τu,int</label><input id="femaleTauUltimate" type="number" min="1" step="1" placeholder="直接値" /><span>MPa</span></div>
+        </div>
+        <div class="field"><label for="threadUltimateSource">終局せん断強さの出典</label><input id="threadUltimateSource" type="text" placeholder="直接値の出典／係数の根拠" /></div>
+        <div class="field unit">
+          <label for="bearingAllow">被締結材 座面許容面圧</label>
+          <input id="bearingAllow" type="number" step="5" min="1" value="245" />
+          <span>MPa</span>
+        </div>
+      </div>
+
+      <div class="buttons">
+        <button class="primary" id="calcBtn" type="button" title="現在の入力値で再計算">再計算</button>
+        <button id="resetBtn" type="button" title="標準例の入力値へ戻す">標準例</button>
+        <button id="copyBtn" type="button" title="計算結果をJSON形式でコピー">結果コピー</button>
+        <button id="csvBtn" type="button" title="計算結果をCSV形式で保存">CSV出力</button>
+      </div>
+    </aside>
+
+    <section class="results">
+      <nav class="result-nav" aria-label="結果の移動">
+        <a href="#summary-panel">サマリ</a>
+        <a href="#temperature-panel">温度評価</a>
+        <a href="#thread-panel">分担率</a>
+        <a href="#detail-panel">詳細結果</a>
+        <a href="#vars-panel">記号凡例</a>
+        <a href="#formula-panel">計算式</a>
+      </nav>
+
+      <div class="panel" id="summary-panel">
+        <h2 class="panel-title">判定サマリ <small id="standardLabel">—</small></h2>
+        <div id="overallBanner" aria-live="polite"></div>
+        <div class="kpi-grid" id="summaryCards" aria-live="polite"></div>
+        <div class="summary-focus" id="summaryFocus"></div>
+        <div class="warnings" id="warnings" aria-live="polite"></div>
+      </div>
+
+      <div class="panel" id="temperature-panel">
+        <h2 class="panel-title">温度評価・物性補正方針 <small>確かな資料がある範囲のみ</small></h2>
+        <div class="temperature-review" id="temperatureReview"></div>
+      </div>
+
+      <div class="panel" id="thread-panel">
+        <h2 class="panel-title">ねじ山荷重分担・入力妥当性 <small>局所せん断の一次確認</small></h2>
+        <div class="split">
+          <div class="dist-card">
+            <h3>ねじ山荷重分担率</h3>
+            <div id="threadDistribution"></div>
+            <p class="dist-note" id="threadDistributionNote">—</p>
+          </div>
+          <div class="mini-card">
+            <h3>主要入力からの派生値</h3>
+            <div class="mini-grid" id="derivedMini"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel" id="detail-panel">
+        <h2 class="panel-title">詳細結果 <small>1本当たり評価</small></h2>
+        <div class="table-wrap">
+          <table id="resultTable">
+            <thead>
+              <tr><th>項目</th><th>値</th><th>安全率/利用率</th><th>判定</th><th>備考</th></tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div class="footer-note">MPa = N/mm²。外力合計は本数で等分配する初期近似です。ねじ山荷重分担率は局所一次降伏チェックに使用し、全山ストリッピング評価とは分けて表示しています。</div>
+      </div>
+
+      <div class="panel" id="vars-panel">
+        <h2 class="panel-title">記号凡例 <small>式中の文字と意味</small></h2>
+        <div class="table-wrap">
+          <table class="vars-table">
+            <thead><tr><th>記号</th><th>指している量</th><th>主な単位</th><th>このアプリでの使い方</th></tr></thead>
+            <tbody>
+              <tr><td>T</td><td>締結トルク</td><td>N·m</td><td>入力値。計算内部ではN·mmへ換算します。</td></tr>
+              <tr><td>F<sub>nom</sub></td><td>代表摩擦係数から推定した代表ねじ軸力</td><td>N, kN</td><td>公称の締付け状態確認に使用します。</td></tr>
+              <tr><td>F<sub>max</sub></td><td>低摩擦側と締付けばらつきを考慮した設計最大軸力</td><td>N, kN</td><td>ねじ破断、降伏、締付け中複合応力、座面面圧の評価に使用します。</td></tr>
+              <tr><td>F<sub>min</sub></td><td>高摩擦側、締付けばらつき、軸力低下を考慮した最小残留軸力</td><td>N, kN</td><td>締結面分離、すべり保持力の評価に使用します。</td></tr>
+              <tr><td>μ<sub>G</sub>, μ<sub>K</sub>, μ<sub>J</sub></td><td>ねじ面摩擦係数、座面摩擦係数、締結体すべり面摩擦係数</td><td>—</td><td>それぞれ最小・代表・最大を入力します。</td></tr>
+              <tr><td>d, P</td><td>ねじ呼び径、ピッチ</td><td>mm</td><td>JISメートルねじの基本寸法計算に使用します。</td></tr>
+              <tr><td>d<sub>2</sub>, d<sub>3</sub>, D<sub>1</sub></td><td>おねじ有効径、おねじ谷径、めねじ内径</td><td>mm</td><td>トルク式、ねじり応力、ねじ山せん断面積に使用します。</td></tr>
+              <tr><td>A<sub>s</sub>, A<sub>b</sub></td><td>ねじ有効断面積、座面負荷面積</td><td>mm²</td><td>軸応力、破断荷重、座面面圧に使用します。</td></tr>
+              <tr><td>D<sub>o</sub>, d<sub>h</sub>, D<sub>Km</sub></td><td>座面外径、穴径/座面内径、座面摩擦等価径</td><td>mm</td><td>座面摩擦トルクと座面面圧に使用します。</td></tr>
+              <tr><td>L<sub>e</sub>, η, r<sub>1</sub>, r<sub>max</sub></td><td>有効ねじ込み長さ、ねじ山有効係数、第1山分担率、最大分担率</td><td>mm, —</td><td>ねじ山せん断と最大負担山の局所評価に使用します。</td></tr>
+              <tr><td>S<sub>y</sub>, R<sub>p0.2</sub>, S<sub>p</sub>, R<sub>m</sub></td><td>降伏点、0.2%耐力、保証荷重応力、最小引張強さ</td><td>MPa</td><td>強度区分ごとの安全率計算に使用します。</td></tr>
+              <tr><td>S<sub>y,int</sub>, S<sub>u,int</sub></td><td>めねじ材の下降伏点/0.2%耐力、めねじ材の引張強さ</td><td>MPa</td><td>めねじ山せん断安全率と、ボルト破断/ねじ山破断の先行性確認に使用します。プリセット値または手入力値です。</td></tr>
+              <tr><td>T<sub>bolt</sub>, T<sub>int</sub></td><td>ボルト温度、めねじ材・締結材温度</td><td>℃</td><td>温度補正ON時、ボルト側とめねじ材側の材料強度補正に使用します。</td></tr>
+              <tr><td>k<sub>Sy,bolt</sub>, k<sub>Sy,int</sub></td><td>ボルト側、めねじ材側の耐力/降伏強さ温度補正係数</td><td>—</td><td>20℃基準強度から使用温度の強度へ換算する係数です。手入力値がある場合は自動表より優先します。</td></tr>
+              <tr><td>k<sub>Rm</sub>, k<sub>E</sub></td><td>引張強さ温度補正係数、縦弾性係数温度補正係数</td><td>—</td><td>kRmは破断強度評価に使用します。kEは表示・CSV記録用で、現版の強度判定には使用しません。</td></tr>
+              <tr><td>α</td><td>線膨張係数</td><td>1/K</td><td>線膨張差による軸力変動オプションON時に、材料プリセット値または手入力値として使用します。</td></tr>
+              <tr><td>S<sub>y</sub>(20℃), S<sub>y</sub>(T), S<sub>u</sub>(T)</td><td>20℃基準強度、使用温度での補正後降伏/耐力、使用温度での補正後引張強さ</td><td>MPa</td><td>温度補正ON時、判定基準と安全率計算に使用します。</td></tr>
+              <tr><td>σ, τ, σ<sub>vm</sub>, p</td><td>軸応力、せん断応力、ミーゼス相当応力、座面面圧</td><td>MPa</td><td>判定サマリと詳細結果に表示します。</td></tr>
+              <tr><td>SF, C</td><td>安全率、外部軸力のボルト分担率</td><td>—</td><td>SFは限界値/設計値、Cは外力分担の簡易係数です。</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="footer-note">本アプリの温度補正は材料強度の補正です。線膨張差による軸力変動は追加オプションON時のみ反映し、クリープ、応力緩和、摩擦係数の温度依存は自動計算していません。</div>
+      </div>
+
+      <div class="panel" id="formula-panel">
+        <h2 class="panel-title">計算式・追加実装チェック <small>初期判断範囲</small></h2>
+        <div class="detail-grid">
+          <div class="calcbox">
+            <h3>1. ねじ寸法</h3>
+            <div class="body">
+              <div class="formula">d₂ = d − 0.649519P<br>d₃ = d − 1.226869P<br>D₁ = d − 1.082532P<br>Aₛ = π/4 · (d − 0.938194P)²</div>
+              ここで d はねじ呼び径、P はピッチ、d₂はおねじ有効径、d₃はおねじ谷径、D₁はめねじ内径、Aₛはねじ有効断面積です。JIS B 0205系の一般用メートルねじを前提に基本寸法から算出します。公差域・めっき後寸法・転造/切削差は別途確認してください。
+            </div>
+          </div>
+          <div class="calcbox">
+            <h3>2. 締付けトルク → 軸力</h3>
+            <div class="body">
+              <div class="formula">T = F · { d₂/2 · (tanλ + μG/cos30°)/(1 − μG/cos30°·tanλ) + μK·DKm/2 }<br>λ = atan(P/(πd₂))</div>
+              ここで T は締結トルク、F はねじ軸力、λはリード角、μGはねじ面摩擦係数、μKは座面摩擦係数、DKmは座面摩擦等価径です。ねじ面摩擦と座面摩擦を分けたトルク法です。表面処理、潤滑、座面粗さ、工具精度で軸力は大きく変動するため、摩擦係数の最小・最大と締付けばらつきを明示的に入れています。
+            </div>
+          </div>
+          <div class="calcbox">
+            <h3>3. ねじ破断・締付け中複合応力</h3>
+            <div class="body">
+              <div class="formula">Fproof = Sp·Aₛ, Fy = Sy·Aₛ, Fu = Su·Aₛ<br>σ = F/Aₛ<br>σvm,締付 = √(σ² + 3τ²), τ = 16Tthread/(πd₃³)</div>
+              ここで Fproofは保証荷重、Fyは降伏/耐力荷重、Fuは引張破断荷重、σは軸応力、τはねじりせん断応力、σvmはミーゼス相当応力です。炭素鋼・合金鋼はJIS B 1051/ISO 898-1系、ステンレスはJIS B 1054-1/ISO 3506-1系の代表値を使います。ステンレスはRp0.2を耐力として扱います。
+            </div>
+          </div>
+          <div class="calcbox">
+            <h3>4. ねじ山せん断と荷重分担</h3>
+            <div class="body">
+              <div class="formula">Fext,y = Aext·Sy,bolt/√3　／　Fint,y = Aint·Sy,int/√3<br>Fstrip,u = min(Aext·τu,bolt, Aint·τu,int)<br>Rfailure = Fstrip,u/(Rm·As)</div>
+              ねじ山の初期せん断降伏、最大負担山の局所降伏、全山の終局ストリッピングを分離します。終局評価にはボルトRmとめねじSu,intから得た終局せん断強さ、または出典付き直接値を使用します。
+            </div>
+          </div>
+          <div class="calcbox">
+            <h3>5. 座面陥没・分離・すべり・熱膨張軸力</h3>
+            <div class="body">
+              <div class="formula">Fclamp,res = max(0, Fclamp,base − (1−C)·Paxial/本数)<br>Fslip = μJ,min·Fclamp,res·本数·すべり面数<br>p = max(F締付け, F使用中)/Ab<br>Fmin,clamp = max(0, Fmin + min(ΔFthermal,0))</div>
+              分離限界または分離後は摩擦すべり耐力を0とします。熱膨張の線形診断値が負でも、負の締結力を応力・摩擦容量へ流用しません。座面面圧は締付け時と使用中を比較して大きい方で判定します。
+            </div>
+          </div>
+          <div class="calcbox">
+            <h3>6. 検証した追加実装アイテム</h3>
+            <div class="body">
+              <ul class="check-list">
+                <li>実装済み：ステンレスA1/A2/A3/A4/A5・C1/C3/C4・F1強度区分、めねじ材プリセット、ねじ山荷重分担、最大負担山の局所せん断、ステンレス小径破壊トルク参考、締付けばらつきプリセット、破断先行性、トルク係数の妥当性警告、材料強度の温度補正ON/OFF、線膨張差による軸力変動オプション。</li>
+                <li>要別設計：疲労、偏心/曲げ、熱膨張差、ガスケット・クリープ、衝撃、緩み、座面傾き、JIS公差最悪値、実測トルク-軸力校正、温度別の材料証明値による精査。</li>
+              </ul>
+              <div class="pillbar"><span class="pill">静的初期判断</span><span class="pill">外部ライブラリなし</span><span class="pill">印刷対応</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="notice">
+          <strong>参照メモ：</strong>ステンレス強度区分はJIS B 1054-1:2013の表2・表3、オーステナイト小径の最小破壊トルクは同表4を元に実装しています。ねじ山荷重分担率はBickford/Chaddock系の代表値 34/23/16/11/9/7% を初期近似として使い、ユーザー指定・均等分担にも切替可能です。温度補正ON時は、登録テーブルまたは手入力係数によりボルト強度、めねじ材強度、座面許容面圧を補正します。線膨張差オプションON時は、材料プリセットのE・αと有効長さ/剛性から軸力変動を推定します。温度表未登録の材料は自動補正せず警告します。めねじ材プリセットは室温の代表/下限目安であり、実機ではミルシート、熱処理、加工硬化、鋳造欠陥、温度依存、表面処理を確認してください。
+        </div>
+        <div class="notice">
+          <strong>注意：</strong>このアプリは設計初期のスクリーニング用です。量産・安全部品・高温/疲労/衝撃用途では、最新のJIS原本、VDI 2230、社内基準、材料証明、実測トルク-軸力試験で確認してください。
+        </div>
+      </div>
+    </section>
+  </main>
+
+<script>
+(function(){
+  "use strict";
+
+  const APP_VERSION = "3.7.0";
+  const CALCULATION_MODEL_VERSION = "4.0";
+  const DATASET_VERSION = "2026-07-20";
+  const SCHEMA_VERSION = "4.0";
+  const VON_MISES_SHEAR_RATIO = 1 / Math.sqrt(3);
+  const VALIDITY = Object.freeze({VALID:"valid", REFERENCE:"reference_only", NOT_EVALUABLE:"not_evaluable"});
+  const EVAL_STATUS = Object.freeze({PASS:"pass", WARN:"warn", FAIL:"fail", INDETERMINATE:"indeterminate", INFO:"info"});
+  const CONTACT_STATE = Object.freeze({CONTACT:"contact", LIMIT:"separation_limit", SEPARATED:"separated"});
+  const DATASETS = Object.freeze({
+    "bolt.carbon.temperature.sy.v1": {datasetId:"bolt.carbon.temperature.sy.v1", property:"yield_strength", unit:"MPa", scope:{temperatureRange_C:[20,300]}, interpolation:"linear", extrapolation:"forbidden", decisionUse:"valid", source:{title:"炭素鋼ボルト高温耐力 内蔵表", edition:"2026-07-20", table:"改善指示書登録値", page:""}},
+    "bolt.stainless.temperature.ksy.v1": {datasetId:"bolt.stainless.temperature.ksy.v1", property:"yield_strength_ratio", unit:"-", scope:{temperatureRange_C:[20,400]}, interpolation:"linear", extrapolation:"forbidden", decisionUse:"reference_only", source:{title:"ステンレス鋼高温耐力 代表参考表", edition:"2026-07-20", table:"内蔵代表値", page:""}},
+    "female.temperature.ksy.v1": {datasetId:"female.temperature.ksy.v1", property:"female_material_strength_ratio", unit:"-", scope:{temperatureRange_C:[20,600]}, interpolation:"linear", extrapolation:"forbidden", decisionUse:"reference_only", source:{title:"めねじ材高温強度 代表参考表", edition:"2026-07-20", table:"材料別内蔵代表値", page:""}},
+    "thread.load.share.v1": {datasetId:"thread.load.share.v1", property:"thread_load_distribution", unit:"-", scope:{threads:[1,6]}, interpolation:"none", extrapolation:"forbidden", decisionUse:"reference_only", source:{title:"Bickford/Chaddock系ねじ山分担代表値", edition:"2026-07-20", table:"34/23/16/11/9/7%", page:""}},
+    "thread.ultimate.factor.v1": {datasetId:"thread.ultimate.factor.v1", property:"ultimate_shear_factor", unit:"-", scope:{factor:[0.60,0.60]}, interpolation:"none", extrapolation:"forbidden", decisionUse:"reference_only", source:{title:"終局せん断強さ換算係数 参考値", edition:"2026-07-20", table:"tau_u = 0.60 × Su", page:""}}
+  });
+
+  function interpolateTempTableStrict(table, temperatureC){
+    if(!Array.isArray(table) || table.length === 0) return {value:null,status:"missing_table",inRange:false,clamped:false,reasonCode:"TEMP_TABLE_MISSING"};
+    const rows = [...table].sort((a,b)=>a[0]-b[0]);
+    const minTemperatureC = rows[0][0], maxTemperatureC = rows[rows.length-1][0];
+    if(temperatureC < minTemperatureC || temperatureC > maxTemperatureC){
+      return {value:null,status:"out_of_range",inRange:false,clamped:false,minTemperatureC,maxTemperatureC,reasonCode:"TEMP_OUT_OF_RANGE"};
+    }
+    for(let i=0;i<rows.length-1;i+=1){
+      const a=rows[i], b=rows[i+1];
+      if(temperatureC === a[0]) return {value:a[1],status:"exact",inRange:true,clamped:false,lowerBound:a,upperBound:a,reasonCode:null,minTemperatureC,maxTemperatureC};
+      if(temperatureC >= a[0] && temperatureC <= b[0]){
+        const ratio=(temperatureC-a[0])/(b[0]-a[0]);
+        return {value:a[1]+ratio*(b[1]-a[1]),status:temperatureC===b[0]?"exact":"interpolated",inRange:true,clamped:false,lowerBound:a,upperBound:b,reasonCode:null,minTemperatureC,maxTemperatureC};
+      }
+    }
+    return {value:rows[rows.length-1][1],status:"exact",inRange:true,clamped:false,reasonCode:null,minTemperatureC,maxTemperatureC};
+  }
+
+  function calculateJointContact({minClampBeforeExternal_N,axialLoadPerBolt_N,jointConstantC}){
+    if(!Number.isFinite(minClampBeforeExternal_N) || minClampBeforeExternal_N < 0) return {valid:false,reasonCode:"INVALID_BASE_CLAMP_FORCE"};
+    if(!Number.isFinite(jointConstantC) || jointConstantC < 0 || jointConstantC >= 1) return {valid:false,reasonCode:"INVALID_JOINT_CONSTANT"};
+    const separationLoadPerBolt_N=minClampBeforeExternal_N/(1-jointConstantC);
+    const residualRaw_N=minClampBeforeExternal_N-(1-jointConstantC)*axialLoadPerBolt_N;
+    const tol_N=Math.max(1e-9,1e-9*Math.max(minClampBeforeExternal_N,1));
+    const contactState=residualRaw_N>tol_N?CONTACT_STATE.CONTACT:(Math.abs(residualRaw_N)<=tol_N?CONTACT_STATE.LIMIT:CONTACT_STATE.SEPARATED);
+    return {valid:true,contactState,separationLoadPerBolt_N,residualClampRaw_N:residualRaw_N,residualClamp_N:Math.max(0,residualRaw_N),clampLossByAxialLoad_N:(1-jointConstantC)*axialLoadPerBolt_N};
+  }
+
+  function calculateThreadGeometry(d_mm,pitch_mm){
+    const d2_mm=d_mm-0.6495190528*pitch_mm;
+    const d3_mm=d_mm-1.226869322*pitch_mm;
+    const D1_mm=d_mm-1.082531755*pitch_mm;
+    const As_mm2=Math.PI/4*Math.pow(d_mm-0.938194187*pitch_mm,2);
+    return {d2_mm,d3_mm,D1_mm,As_mm2,Anom_mm2:Math.PI/4*d_mm*d_mm,Aroot_mm2:Math.PI/4*d3_mm*d3_mm,valid:d2_mm>0&&d3_mm>0&&D1_mm>0&&As_mm2>0};
+  }
+
+  function calculateThermalEnvelopes({Fnom_N,Fmax_N,Fmin_N,deltaF_N}){
+    const FnomLinear_N=Fnom_N+deltaF_N;
+    const FmaxLinear_N=Fmax_N+deltaF_N;
+    const FminLinear_N=Fmin_N+deltaF_N;
+    const strength_N=Fmax_N+Math.max(deltaF_N,0);
+    const retentionRaw_N=Fmin_N+Math.min(deltaF_N,0);
+    const minClamp_N=Math.max(0,retentionRaw_N);
+    const tol_N=Math.max(1e-9,1e-9*Math.max(Fmin_N,1));
+    const contactState=retentionRaw_N>tol_N?CONTACT_STATE.CONTACT:(Math.abs(retentionRaw_N)<=tol_N?CONTACT_STATE.LIMIT:CONTACT_STATE.SEPARATED);
+    return {linear:{Fnom_N:FnomLinear_N,Fmax_N:FmaxLinear_N,Fmin_N:FminLinear_N},envelopes:{strength_N,retentionRaw_N,minClamp_N},contactState};
+  }
+
+  function calculateBearing({tighteningLoad_N,serviceLoad_N,bearingArea_mm2,bearingAllow_MPa}){
+    const designLoad_N=Math.max(tighteningLoad_N,serviceLoad_N);
+    return {tighteningLoad_N,serviceLoad_N,designLoad_N,tighteningPressure_MPa:tighteningLoad_N/bearingArea_mm2,servicePressure_MPa:serviceLoad_N/bearingArea_mm2,designPressure_MPa:designLoad_N/bearingArea_mm2,safetyFactor:bearingAllow_MPa/(designLoad_N/bearingArea_mm2)};
+  }
+
+  function calculateThreadStrength({Aext_mm2,Aint_mm2,boltSy_MPa,femaleSy_MPa,boltTauUltimate,femaleTauUltimate,evaluationLoad_N,boltUltimateLoad_N}){
+    const externalYieldCapacity_N=Number.isFinite(boltSy_MPa)?Aext_mm2*boltSy_MPa*VON_MISES_SHEAR_RATIO:null;
+    const internalYieldCapacity_N=Number.isFinite(femaleSy_MPa)?Aint_mm2*femaleSy_MPa*VON_MISES_SHEAR_RATIO:null;
+    const externalUltimateCapacity_N=Number.isFinite(boltTauUltimate.value_MPa)?Aext_mm2*boltTauUltimate.value_MPa:null;
+    const internalUltimateCapacity_N=Number.isFinite(femaleTauUltimate.value_MPa)?Aint_mm2*femaleTauUltimate.value_MPa:null;
+    const stripUltimateCapacity_N=Number.isFinite(externalUltimateCapacity_N)&&Number.isFinite(internalUltimateCapacity_N)?Math.min(externalUltimateCapacity_N,internalUltimateCapacity_N):null;
+    return {yield:{externalCapacity_N:externalYieldCapacity_N,internalCapacity_N:internalYieldCapacity_N,externalSafetyFactor:Number.isFinite(externalYieldCapacity_N)?externalYieldCapacity_N/evaluationLoad_N:null,internalSafetyFactor:Number.isFinite(internalYieldCapacity_N)?internalYieldCapacity_N/evaluationLoad_N:null},ultimate:{externalCapacity_N:externalUltimateCapacity_N,internalCapacity_N:internalUltimateCapacity_N,stripCapacity_N:stripUltimateCapacity_N,stripSafetyFactor:Number.isFinite(stripUltimateCapacity_N)?stripUltimateCapacity_N/evaluationLoad_N:null,failureOrderRatio:Number.isFinite(stripUltimateCapacity_N)&&Number.isFinite(boltUltimateLoad_N)&&boltUltimateLoad_N>0?stripUltimateCapacity_N/boltUltimateLoad_N:null,validity:combineValidity(boltTauUltimate.validity,femaleTauUltimate.validity)}};
+  }
+
+  function combineValidity(...values){
+    if(values.includes(VALIDITY.NOT_EVALUABLE)) return VALIDITY.NOT_EVALUABLE;
+    if(values.includes(VALIDITY.REFERENCE)) return VALIDITY.REFERENCE;
+    return VALIDITY.VALID;
+  }
+  function statusByFs(fs,target,validity=VALIDITY.VALID){
+    if(validity===VALIDITY.NOT_EVALUABLE || !Number.isFinite(fs)) return {status:EVAL_STATUS.INDETERMINATE,cls:"neutral",label:"判定不能"};
+    if(fs<target) return {status:EVAL_STATUS.FAIL,cls:"ng",label:validity===VALIDITY.REFERENCE?"参考NG":"NG"};
+    if(validity===VALIDITY.REFERENCE) return {status:EVAL_STATUS.INDETERMINATE,cls:"neutral",label:"参考"};
+    if(fs<target*1.15) return {status:EVAL_STATUS.WARN,cls:"warn",label:"注意"};
+    return {status:EVAL_STATUS.PASS,cls:"ok",label:"OK"};
+  }
+  function statusByUtil(util,validity=VALIDITY.VALID){
+    if(validity===VALIDITY.NOT_EVALUABLE || !Number.isFinite(util)) return {status:EVAL_STATUS.INDETERMINATE,cls:"neutral",label:"判定不能"};
+    if(util>1) return {status:EVAL_STATUS.FAIL,cls:"ng",label:validity===VALIDITY.REFERENCE?"参考NG":"NG"};
+    if(validity===VALIDITY.REFERENCE) return {status:EVAL_STATUS.INDETERMINATE,cls:"neutral",label:"参考"};
+    if(util>0.9) return {status:EVAL_STATUS.WARN,cls:"warn",label:"注意"};
+    return {status:EVAL_STATUS.PASS,cls:"ok",label:"OK"};
+  }
+  function aggregateOverallStatus(evaluations){
+    const required=evaluations.filter(x=>x.includedInOverall);
+    if(required.some(x=>x.status===EVAL_STATUS.FAIL)) return EVAL_STATUS.FAIL;
+    if(required.some(x=>x.status===EVAL_STATUS.INDETERMINATE)) return EVAL_STATUS.INDETERMINATE;
+    if(required.some(x=>x.status===EVAL_STATUS.WARN)) return EVAL_STATUS.WARN;
+    return EVAL_STATUS.PASS;
+  }
+
+  const THREADS = [
+    {d:1, label:"M1", coarse:0.25, fine:[]},
+    {d:1.2, label:"M1.2", coarse:0.25, fine:[]},
+    {d:1.4, label:"M1.4", coarse:0.30, fine:[]},
+    {d:1.6, label:"M1.6", coarse:0.35, fine:[]},
+    {d:1.8, label:"M1.8", coarse:0.35, fine:[]},
+    {d:2, label:"M2", coarse:0.40, fine:[]},
+    {d:2.5, label:"M2.5", coarse:0.45, fine:[]},
+    {d:3, label:"M3", coarse:0.50, fine:[]},
+    {d:3.5, label:"M3.5", coarse:0.60, fine:[]},
+    {d:4, label:"M4", coarse:0.70, fine:[]},
+    {d:5, label:"M5", coarse:0.80, fine:[]},
+    {d:6, label:"M6", coarse:1.00, fine:[0.75]},
+    {d:8, label:"M8", coarse:1.25, fine:[1.00,0.75]},
+    {d:10, label:"M10", coarse:1.50, fine:[1.25,1.00]},
+    {d:12, label:"M12", coarse:1.75, fine:[1.50,1.25]},
+    {d:14, label:"M14", coarse:2.00, fine:[1.50]},
+    {d:16, label:"M16", coarse:2.00, fine:[1.50]},
+    {d:18, label:"M18", coarse:2.50, fine:[2.00,1.50]},
+    {d:20, label:"M20", coarse:2.50, fine:[2.00,1.50]},
+    {d:22, label:"M22", coarse:2.50, fine:[2.00,1.50]},
+    {d:24, label:"M24", coarse:3.00, fine:[2.00,1.50]},
+    {d:27, label:"M27", coarse:3.00, fine:[2.00]},
+    {d:30, label:"M30", coarse:3.50, fine:[3.00,2.00,1.50]},
+    {d:33, label:"M33", coarse:3.50, fine:[3.00,2.00]},
+    {d:36, label:"M36", coarse:4.00, fine:[3.00,2.00,1.50]},
+    {d:39, label:"M39", coarse:4.00, fine:[3.00,2.00]},
+    {d:42, label:"M42", coarse:4.50, fine:[4.00,3.00,2.00]},
+    {d:45, label:"M45", coarse:4.50, fine:[4.00,3.00,2.00]},
+    {d:48, label:"M48", coarse:5.00, fine:[4.00,3.00,2.00]},
+    {d:52, label:"M52", coarse:5.00, fine:[4.00,3.00]},
+    {d:56, label:"M56", coarse:5.50, fine:[4.00,3.00]},
+    {d:60, label:"M60", coarse:5.50, fine:[4.00,3.00]},
+    {d:64, label:"M64", coarse:6.00, fine:[4.00,3.00]}
+  ];
+
+  const CLEARANCE = new Map([
+    [1,1.2],[1.2,1.4],[1.4,1.6],[1.6,1.8],[1.8,2.1],[2,2.4],[2.5,2.9],[3,3.4],[3.5,3.9],[4,4.5],[5,5.5],
+    [6,6.6],[8,9],[10,11],[12,13.5],[14,15.5],[16,17.5],[18,20],[20,22],[22,24],[24,26],[27,30],[30,33],[33,36],[36,39],[39,42],[42,45],[45,48],[48,52],[52,56],[56,62],[60,66],[64,70]
+  ]);
+
+  const makeAustenitic = (grade, cls, note) => {
+    const values = {
+      50:{rm:500, sy:210},
+      70:{rm:700, sy:450},
+      80:{rm:800, sy:600}
+    }[cls];
+    return {
+      family:"stainless", series:"austenitic", grade, classNum:cls, rm:values.rm, sy:values.sy, proof:values.sy,
+      dMax:39, standard:"JIS B 1054-1 / ISO 3506-1", note:`${grade}-${cls} オーステナイト系。${note} Rp0.2を耐力として使用。かじり・焼付きと潤滑を確認`
+    };
+  };
+  const stainless = (grade, series, cls, rm, sy, note, dMax=39) => ({
+    family:"stainless", series, grade, classNum:cls, rm, sy, proof:sy, dMax,
+    standard:"JIS B 1054-1 / ISO 3506-1", note:`${grade}-${cls} ${note} Rp0.2を耐力として使用。適用径・熱処理状態・材料証明を確認`
+  });
+
+  const PROPERTY_GROUPS = [
+    {
+      name:"炭素鋼・合金鋼：JIS B 1051 / ISO 898-1 系",
+      items:{
+        "3.6":  {family:"carbon", rm:330, sy:190, proof:180, standard:"JIS B 1051 / ISO 898-1", note:"低強度。締結軸力の設定に注意"},
+        "4.6":  {family:"carbon", rm:400, sy:240, proof:225, standard:"JIS B 1051 / ISO 898-1", note:""},
+        "4.8":  {family:"carbon", rm:420, sy:340, proof:310, standard:"JIS B 1051 / ISO 898-1", note:""},
+        "5.6":  {family:"carbon", rm:500, sy:300, proof:280, standard:"JIS B 1051 / ISO 898-1", note:""},
+        "5.8":  {family:"carbon", rm:520, sy:420, proof:380, standard:"JIS B 1051 / ISO 898-1", note:""},
+        "6.8":  {family:"carbon", rm:600, sy:480, proof:440, standard:"JIS B 1051 / ISO 898-1", note:""},
+        "8.8":  {family:"carbon", rm:800, sy:640, proof:580, rmLarge:830, syLarge:660, proofLarge:600, standard:"JIS B 1051 / ISO 898-1", note:"d>16 mmは大径側の代表値へ切替"},
+        "9.8":  {family:"carbon", rm:900, sy:720, proof:650, standard:"JIS B 1051 / ISO 898-1", note:"一般にd≦16 mmの範囲で扱う"},
+        "10.9": {family:"carbon", rm:1040, sy:940, proof:830, standard:"JIS B 1051 / ISO 898-1", note:"高強度。水素脆化・表面処理・疲労に注意"},
+        "12.9": {family:"carbon", rm:1220, sy:1100, proof:970, standard:"JIS B 1051 / ISO 898-1", note:"高強度。靭性・水素脆化・疲労に注意"}
+      }
+    },
+    {
+      name:"ステンレス鋼 オーステナイト系：JIS B 1054-1 / ISO 3506-1 系",
+      items:{
+        "A1-50": makeAustenitic("A1",50,"快削系。耐食・切削性用途の代表。"),
+        "A1-70": makeAustenitic("A1",70,"快削系・冷間加工材。"),
+        "A1-80": makeAustenitic("A1",80,"快削系・高強度。"),
+        "A2-50": makeAustenitic("A2",50,"SUS304系相当の代表。"),
+        "A2-70": makeAustenitic("A2",70,"SUS304系相当・冷間加工材。"),
+        "A2-80": makeAustenitic("A2",80,"SUS304系相当・高強度。"),
+        "A3-50": makeAustenitic("A3",50,"安定化オーステナイト系。"),
+        "A3-70": makeAustenitic("A3",70,"安定化オーステナイト系・冷間加工材。"),
+        "A3-80": makeAustenitic("A3",80,"安定化オーステナイト系・高強度。"),
+        "A4-50": makeAustenitic("A4",50,"SUS316系相当の代表。"),
+        "A4-70": makeAustenitic("A4",70,"SUS316系相当・冷間加工材。耐食用途の代表。"),
+        "A4-80": makeAustenitic("A4",80,"SUS316系相当・高強度。"),
+        "A5-50": makeAustenitic("A5",50,"安定化モリブデン含有オーステナイト系。"),
+        "A5-70": makeAustenitic("A5",70,"安定化モリブデン含有オーステナイト系・冷間加工材。"),
+        "A5-80": makeAustenitic("A5",80,"安定化モリブデン含有オーステナイト系・高強度。")
+      }
+    },
+    {
+      name:"ステンレス鋼 マルテンサイト・フェライト系：JIS B 1054-1 / ISO 3506-1 系",
+      items:{
+        "C1-50": stainless("C1","martensitic",50,500,250,"マルテンサイト系。焼入焼戻し状態を確認。"),
+        "C1-70": stainless("C1","martensitic",70,700,410,"マルテンサイト系。焼入焼戻し状態を確認。"),
+        "C1-110": stainless("C1","martensitic",110,1100,820,"マルテンサイト系・高強度。靭性、耐食、応力腐食割れ、熱処理状態に注意。"),
+        "C3-80": stainless("C3","martensitic",80,800,640,"マルテンサイト系。耐食性を改善した系。"),
+        "C4-50": stainless("C4","martensitic",50,500,250,"マルテンサイト系。"),
+        "C4-70": stainless("C4","martensitic",70,700,410,"マルテンサイト系。"),
+        "F1-45": stainless("F1","ferritic",45,450,250,"フェライト系。規格表の適用範囲に注意。",24),
+        "F1-60": stainless("F1","ferritic",60,600,410,"フェライト系。規格表の適用範囲に注意。",24)
+      }
+    }
+  ];
+  const PROPERTY_BASE = Object.assign({}, ...PROPERTY_GROUPS.map(g => g.items));
+
+  const FEMALE_MATERIAL_GROUPS = [
+    {
+      name:"手入力",
+      items:{
+        "manual":{label:"手入力（現在のSᵧ,int / Sᵤ,intを保持）", sy:null, su:null, bearing:null, category:"manual", note:"プリセットを使わず、下の入力値をそのまま使用します。"}
+      }
+    },
+    {
+      name:"鉄鋼系めねじ材",
+      items:{
+        "SS400":{label:"SS400 / 一般構造用鋼 目安", sy:245, su:400, bearing:245, category:"steel", note:"板厚・径により降伏点下限が変わります。初期値は薄板/小径側の目安です。"},
+        "S45C_N":{label:"S45C 焼ならし相当 目安", sy:343, su:569, bearing:343, category:"steel", note:"機械構造用炭素鋼の標準熱処理目安です。実値は熱処理と硬さで確認してください。"},
+        "S45C_QT":{label:"S45C 焼入焼戻し相当 目安", sy:490, su:686, bearing:490, category:"steel", note:"調質材の目安です。硬さ、靭性、ねじ加工後の熱処理状態を確認してください。"},
+        "SCM435_QT":{label:"SCM435 調質相当 目安", sy:835, su:985, bearing:835, category:"steel", note:"高強度鋼の調質目安です。熱処理ロット、硬さ、水素脆化、靭性を確認してください。"}
+      }
+    },
+    {
+      name:"ステンレス系めねじ材",
+      items:{
+        "SUS304_annealed":{label:"SUS304 固溶化/焼なまし相当 目安", sy:205, su:515, bearing:205, category:"stainless", note:"オーステナイト系ステンレス。加工硬化で強度が上がる一方、かじり・焼付きに注意してください。"},
+        "SUS316_annealed":{label:"SUS316 固溶化/焼なまし相当 目安", sy:205, su:515, bearing:205, category:"stainless", note:"Mo含有オーステナイト系。塩化物環境、相手材電食、かじり・焼付きに注意してください。"},
+        "SUS316L_annealed":{label:"SUS316L 固溶化/焼なまし相当 目安", sy:170, su:485, bearing:170, category:"stainless", note:"低炭素316Lの低耐力側目安です。加工硬化状態とミルシート値を優先してください。"}
+      }
+    },
+    {
+      name:"アルミニウム合金めねじ材",
+      items:{
+        "A6061_T6":{label:"A6061-T6 目安", sy:245, su:290, bearing:245, category:"aluminum", note:"熱処理状態T6の規格下限側目安です。溶接・高温履歴で強度低下する場合があります。"},
+        "A6061_T6_typical":{label:"A6061-T6 代表値 目安", sy:276, su:310, bearing:276, category:"aluminum", note:"代表値寄りです。設計安全側ではミルシートまたは下限値を優先してください。"},
+        "A5052_H32":{label:"A5052-H32 目安", sy:193, su:228, bearing:193, category:"aluminum", note:"加工硬化材の代表目安です。H112/O材とは大きく異なります。"},
+        "A5052_O":{label:"A5052-O 焼なまし 目安", sy:65, su:170, bearing:65, category:"aluminum", note:"軟質材です。ねじ山ストリッピングと座面陥没を厳しめに確認してください。"},
+        "ADC12_as_cast":{label:"ADC12 ダイカスト材 目安", sy:150, su:310, bearing:150, category:"cast_aluminum", note:"鋳巣、肉厚、熱処理、局所欠陥の影響が大きいため、重要締結では実測値とねじインサート適用を検討してください。"}
+      }
+    },
+    {
+      name:"樹脂・高分子めねじ材（参考）",
+      items:{
+        "PEEK_unfilled":{label:"PEEK 無充填 参考", sy:80, su:100, bearing:70, category:"polymer", note:"樹脂ねじはクリープ、温度、吸湿、繰返し荷重が支配的です。この値は初期スクリーニング専用です。"},
+        "PBI_unfilled":{label:"PBI 無充填 参考", sy:120, su:160, bearing:120, category:"polymer", note:"PBIは高温特性に優れますが、ねじ山評価には圧縮/クリープ/温度依存の実測値を優先してください。"}
+      }
+    }
+  ];
+  const FEMALE_MATERIAL_BASE = Object.assign({}, ...FEMALE_MATERIAL_GROUPS.map(g => g.items));
+
+  const THREAD_SHARE_TABLES = {
+    literature: [0.34,0.23,0.16,0.11,0.09,0.07],
+    conservative: [0.34,0.24,0.17,0.11,0.08,0.06]
+  };
+  const CARBON_BOLT_SY_TEMP_MPA = {
+    "5.6":  [[20,300], [100,250], [200,210], [250,190], [300,160]],
+    "8.8":  [[20,640], [100,590], [200,540], [250,510], [300,480]],
+    "10.9": [[20,940], [100,875], [200,790], [250,745], [300,705]],
+    "12.9": [[20,1100], [100,1020], [200,925], [250,875], [300,825]]
+  };
+  const STAINLESS_AUSTENITIC_KSY = [[20,1.00], [100,0.85], [200,0.80], [300,0.75], [400,0.70]];
+  const STAINLESS_C1_KSY = [[20,1.00], [100,0.95], [200,0.90], [300,0.80], [400,0.65]];
+  const STAINLESS_C3_KSY = [[20,1.00], [100,0.90], [200,0.85], [300,0.80], [400,0.60]];
+  const FEMALE_STEEL_GENERIC_KSY = [[20,1.00], [100,1.00], [200,1.00], [300,1.00], [400,1.00], [500,0.78], [600,0.47]];
+  const FEMALE_STEEL_GENERIC_KE = [[20,1.00], [100,1.00], [200,0.90], [300,0.80], [400,0.70], [500,0.60], [600,0.31]];
+  const FEMALE_SUS304_KSY = [[20,1.00], [100,0.82], [200,0.68], [300,0.64], [400,0.60], [500,0.54]];
+  const FEMALE_STAINLESS_KE = [[20,1.00], [100,0.96], [200,0.92], [300,0.88], [400,0.84], [500,0.80]];
+  const FEMALE_SUS316_KSY = [[20,1.00], [100,0.88], [200,0.76], [300,0.71], [400,0.66], [500,0.63]];
+  const FEMALE_A6061_T6_KSY_REF = [[20,1.00], [100,0.85], [150,0.75], [200,0.55], [250,0.35], [300,0.20]];
+  const FEMALE_PEEK_KSY_REF = [[23,1.00], [100,0.67], [150,0.35]];
+  const THERMAL_PROFILES = {
+    carbonSteel:{E20_MPa:205000, alpha20_perK:12.0e-6, E_ratio_table:FEMALE_STEEL_GENERIC_KE, thermalSource:"steel representative elastic/thermal expansion values", thermalNote:"炭素鋼・合金鋼の初期判断用代表値。実材料のミルシートまたは材料メーカー値を優先してください。"},
+    austeniticStainless:{E20_MPa:193000, alpha20_perK:17.0e-6, E_ratio_table:FEMALE_STAINLESS_KE, thermalSource:"austenitic stainless representative elastic/thermal expansion values", thermalNote:"A1/A2/A3/A4/A5系ステンレスの初期判断用代表値。鋼種別のα差は必要に応じて手入力で上書きしてください。"},
+    martensiticStainless:{E20_MPa:200000, alpha20_perK:10.5e-6, E_ratio_table:FEMALE_STEEL_GENERIC_KE, thermalSource:"martensitic stainless representative elastic/thermal expansion values", thermalNote:"C系ステンレスの初期判断用代表値。熱処理状態で変わるため実測値を優先してください。"},
+    ferriticStainless:{E20_MPa:200000, alpha20_perK:10.8e-6, E_ratio_table:FEMALE_STEEL_GENERIC_KE, thermalSource:"ferritic stainless representative elastic/thermal expansion values", thermalNote:"F系ステンレスの初期判断用代表値。鋼種別データを優先してください。"},
+    aluminum:{E20_MPa:69000, alpha20_perK:23.6e-6, E_ratio_table:null, thermalSource:"aluminum alloy representative elastic/thermal expansion values", thermalNote:"アルミニウム合金の初期判断用代表値。質別、鋳造品質、温度履歴で変わるため材料データを優先してください。"},
+    castAluminum:{E20_MPa:71000, alpha20_perK:21.0e-6, E_ratio_table:null, thermalSource:"cast aluminum representative elastic/thermal expansion values", thermalNote:"アルミダイカストの初期判断用代表値。鋳造品質と合金成分で変わるため実体データを優先してください。"},
+    peek:{E20_MPa:3600, alpha20_perK:47.0e-6, E_ratio_table:null, thermalSource:"PEEK representative elastic/thermal expansion values", thermalNote:"PEEKの参考代表値。グレード、繊維充填、温度、クリープで大きく変わるためメーカー値を優先してください。"},
+    unknown:{E20_MPa:null, alpha20_perK:null, E_ratio_table:null, thermalSource:"manual required", thermalNote:"熱膨張軸力計算にはEとαの手入力が必要です。"}
+  };
+
+  function attachThermalProfile(target, profile){
+    Object.assign(target, profile);
+    return target;
+  }
+  Object.values(PROPERTY_BASE).forEach(item => {
+    if(item.family === "carbon") attachThermalProfile(item, THERMAL_PROFILES.carbonSteel);
+    else if(item.family === "stainless" && item.series === "austenitic") attachThermalProfile(item, THERMAL_PROFILES.austeniticStainless);
+    else if(item.family === "stainless" && item.series === "martensitic") attachThermalProfile(item, THERMAL_PROFILES.martensiticStainless);
+    else if(item.family === "stainless" && item.series === "ferritic") attachThermalProfile(item, THERMAL_PROFILES.ferriticStainless);
+    else attachThermalProfile(item, THERMAL_PROFILES.unknown);
+  });
+  Object.entries(FEMALE_MATERIAL_BASE).forEach(([key, item]) => {
+    if(item.category === "steel") attachThermalProfile(item, THERMAL_PROFILES.carbonSteel);
+    else if(item.category === "stainless") attachThermalProfile(item, key.includes("316") ? {...THERMAL_PROFILES.austeniticStainless, alpha20_perK:16.0e-6} : THERMAL_PROFILES.austeniticStainless);
+    else if(item.category === "aluminum") attachThermalProfile(item, THERMAL_PROFILES.aluminum);
+    else if(item.category === "cast_aluminum") attachThermalProfile(item, THERMAL_PROFILES.castAluminum);
+    else if(key === "PEEK_unfilled") attachThermalProfile(item, THERMAL_PROFILES.peek);
+    else attachThermalProfile(item, THERMAL_PROFILES.unknown);
+  });
+  const AUSTENITIC_MIN_BREAKING_TORQUE_NM = new Map([
+    [1.6,{50:0.15,70:0.20,80:0.24}], [2,{50:0.30,70:0.40,80:0.48}], [2.5,{50:0.60,70:0.90,80:0.96}],
+    [3,{50:1.10,70:1.60,80:1.80}], [4,{50:2.70,70:3.80,80:4.30}], [5,{50:5.50,70:7.80,80:8.80}],
+    [6,{50:9.30,70:13.0,80:15.0}], [8,{50:23.0,70:32.0,80:37.0}], [10,{50:46.0,70:65.0,80:74.0}],
+    [12,{50:80.0,70:110.0,80:130.0}], [16,{50:210.0,70:290.0,80:330.0}]
+  ]);
+
+
+  const $ = id => document.getElementById(id);
+  const ids = [
+    "torque","propertyClass","threadSize","pitchMode","finePitch","customPitch","muThreadMin","muThread","muThreadMax","muBearingMin","muBearing","muBearingMax",
+    "useTempCorrection","boltTempC","femaleTempC","linkMaterialTemperatures","manualBoltStrengthFactor","manualFemaleStrengthFactor","manualBoltSyT","manualBoltProofT","manualBoltRmT","manualFemaleSyT","manualFemaleSuT","manualBearingAllowT","temperatureSource",
+    "useThermalPreload","thermalRefC","thermalStiffnessMode","autoThermalGeometry","thermalJointType","gripLength","boltEffectiveLength","clampEffectiveLength","clampEffectiveArea","boltStiffnessKNmm","clampStiffnessKNmm","manualBoltElasticModulus","manualBoltAlpha","manualClampElasticModulus","manualClampAlpha",
+    "headStyle","autoGeometry","bearingOuter","holeDia","bearingMeanMode","scatterPreset","scatterPct","relaxPct","targetFs","preloadLimitFactor","jointConstant",
+    "boltCount","axialLoadTotal","shearLoadTotal","shearPlane","jointFrictionMin","jointFriction","jointFrictionMax","slipPlanes",
+    "engagementLength","threadEfficiency","threadLoadModel","firstThreadShare","femaleMaterialPreset","linkBearingToFemale","femaleYield","femaleUltimate","bearingAllow","threadUltimateMethod","boltTauUltimateFactor","femaleTauUltimateFactor","boltTauUltimate","femaleTauUltimate","threadUltimateSource"
+  ];
+
+  function num(id, fallback=0){
+    const el = $(id);
+    if(!el) return fallback;
+    const v = parseFloat(el.value);
+    return Number.isFinite(v) ? v : fallback;
+  }
+  function clamp(v,min,max){ return Math.max(min, Math.min(max, v)); }
+  function fmt(v, digits=3){
+    if(v === Infinity) return "∞";
+    if(v === -Infinity) return "−∞";
+    if(!Number.isFinite(v)) return "—";
+    const av = Math.abs(v);
+    if(av === 0) return "0";
+    if(av >= 1000) return v.toLocaleString("ja-JP", {maximumFractionDigits: digits});
+    if(av >= 100) return v.toLocaleString("ja-JP", {maximumFractionDigits: 1});
+    if(av >= 10) return v.toLocaleString("ja-JP", {maximumFractionDigits: 2});
+    if(av >= 1) return v.toLocaleString("ja-JP", {maximumFractionDigits: 3});
+    return v.toLocaleString("ja-JP", {maximumSignificantDigits: digits});
+  }
+  function kN(n){ return fmt(n/1000,3); }
+  function pct(n){ return Number.isFinite(n) ? fmt(n*100,3)+"%" : "—"; }
+  function selectedThread(){
+    const d = parseFloat($("threadSize").value);
+    return THREADS.find(t => t.d === d) || THREADS.find(t => t.d === 10);
+  }
+  function selectedPitch(thread){
+    const mode = $("pitchMode").value;
+    if(mode === "custom") return {requestedMode:mode,appliedMode:mode,pitch_mm:num("customPitch",NaN),valid:true,reasonCode:null};
+    if(mode === "fine"){
+      if(thread.fine.length===0) return {requestedMode:mode,appliedMode:null,pitch_mm:null,valid:false,reasonCode:"FINE_PITCH_NOT_REGISTERED"};
+      return {requestedMode:mode,appliedMode:mode,pitch_mm:num("finePitch",thread.fine[0]),valid:true,reasonCode:null};
+    }
+    return {requestedMode:mode,appliedMode:"coarse",pitch_mm:thread.coarse,valid:true,reasonCode:null};
+  }
+  function propertyFor(cls, d){
+    const base = Object.assign({}, PROPERTY_BASE[cls]);
+    if(cls === "8.8" && d > 16){
+      base.rm = base.rmLarge; base.sy = base.syLarge; base.proof = base.proofLarge;
+      base.note = "d>16 mmのため大径側の代表値へ切替";
+    }else if(cls === "8.8"){
+      base.note = "";
+    }
+    return base;
+  }
+  function checkStandardApplicability(cls,prop,d){
+    const diameterMin_mm=1.6;
+    const diameterMax_mm=cls==="9.8"?16:(Number.isFinite(prop.dMax)?prop.dMax:64);
+    if(d<diameterMin_mm || d>diameterMax_mm) return {validity:VALIDITY.NOT_EVALUABLE,reasonCode:"STANDARD_DIAMETER_OUT_OF_SCOPE",diameterMin_mm,diameterMax_mm};
+    return {validity:VALIDITY.VALID,reasonCode:null,diameterMin_mm,diameterMax_mm};
+  }
+  function clearanceDia(d){
+    if(CLEARANCE.has(d)) return CLEARANCE.get(d);
+    return d <= 10 ? d + 1 : d * 1.1;
+  }
+  function autoOuterDia(d){
+    const style = $("headStyle").value;
+    if(style === "washer") return 2.0*d;
+    if(style === "flange") return 1.8*d;
+    if(style === "cap") return 1.45*d;
+    if(style === "hex") return 1.5*d;
+    return num("bearingOuter",1.5*d);
+  }
+  function bearingMean(Do, Di){
+    if(!(Do > Di && Di >= 0)) return NaN;
+    if($("bearingMeanMode").value === "pressure"){
+      const den = Do*Do - Di*Di;
+      return den > 0 ? (2/3)*(Do*Do*Do - Di*Di*Di)/den : NaN;
+    }
+    return (Do + Di)/2;
+  }
+  function torqueCase(T_Nmm, d, d2, P, Dkm, muG, muK){
+    const alpha = Math.PI/6;
+    const lambda = Math.atan(P/(Math.PI*d2));
+    const muSec = muG/Math.cos(alpha);
+    const denomThread = 1 - muSec*Math.tan(lambda);
+    const threadArm = denomThread > 0 ? (d2/2) * (Math.tan(lambda) + muSec) / denomThread : NaN;
+    const bearingArm = muK * Dkm / 2;
+    const torqueArm = threadArm + bearingArm;
+    const F = (T_Nmm > 0 && torqueArm > 0) ? T_Nmm/torqueArm : NaN;
+    return {
+      muG, muK, lambda, muSec, denomThread, threadArm, bearingArm, torqueArm, F,
+      Tthread: F * threadArm,
+      Tbearing: F * bearingArm,
+      K: torqueArm / d
+    };
+  }
+  function badge(status, text){
+    return `<span class="badge ${status}">${text}</span>`;
+  }
+  function rowObj(label, value, fsText, st, note){
+    return {label, value, fsText: fsText || "—", statusClass: st.cls, statusLabel: st.label, note: note || ""};
+  }
+  function renderRow(r){
+    return `<tr><td>${r.label}</td><td class="num">${r.value}</td><td class="num">${r.fsText}</td><td>${badge(r.statusClass, r.statusLabel)}</td><td class="small">${r.note}</td></tr>`;
+  }
+  function summaryObj(item, value, limit, fsText, st, basis){
+    return {item, value, limit: limit || "—", fsText: fsText || "—", statusClass: st.cls, statusLabel: st.label, basis: basis || ""};
+  }
+  function renderSummaryFocus(rows){
+    const body = rows.map(r => `<tr><td>${r.item}</td><td class="value">${r.value}</td><td>${r.limit}</td><td class="value">${r.fsText}</td><td>${badge(r.statusClass, r.statusLabel)}</td><td class="small">${r.basis}</td></tr>`).join("");
+    $("summaryFocus").innerHTML = `<h3>主要評価</h3><div class="summary-table-wrap"><table class="summary-table"><thead><tr><th>判定対象</th><th>表示値</th><th>限界/基準</th><th>安全率/利用率</th><th>判定</th><th>評価根拠</th></tr></thead><tbody>${body}</tbody></table></div><p class="subtle-note">入力条件に応じて、分離・すべり・直接せん断・熱締結力保持・規格適用性をサマリへ追加します。</p>`;
+  }
+  function numOrNull(id){
+    const el = $(id);
+    if(!el || String(el.value).trim() === "") return null;
+    const v = parseFloat(el.value);
+    return Number.isFinite(v) ? v : null;
+  }
+  function interpolateTempTable(table, T){
+    return interpolateTempTableStrict(table,T);
+  }
+  function tempWarn(text, type="warn"){ return {type, text}; }
+  function baseTempProp(prop20){
+    return Object.assign({}, prop20, {
+      sy20: prop20.sy,
+      rm20: prop20.rm,
+      proof20: prop20.proof,
+      syT: prop20.sy,
+      rmT: prop20.rm,
+      proofT: prop20.proof
+    });
+  }
+  function appendNote(prop, note){
+    prop.note = prop.note ? `${prop.note} / ${note}` : note;
+  }
+  function applyTemperatureToBoltProperty(prop20, cls, d, TboltC, options){
+    const enabled = !!options.enabled;
+    const manualFactor = options.manualFactor;
+    const prop = baseTempProp(prop20);
+    const state = {prop, kSy:1, kRm:1, kProof:1, source:enabled ? "none" : "off", sourceId:enabled?null:`bolt.${cls}.room.v1`, applied:false, warnings:[], table:"", validity:{sy:VALIDITY.VALID,rm:VALIDITY.VALID,proof:VALIDITY.VALID}, reasonCodes:[],range:null};
+    if(!enabled) return state;
+    const sourceText=(options.sourceText||"").trim();
+    const direct={sy:options.directSy,proof:options.directProof,rm:options.directRm};
+    const hasAnyDirect=Object.values(direct).some(Number.isFinite);
+    if(hasAnyDirect){
+      [["sy","syT"],["proof","proofT"],["rm","rmT"]].forEach(([key,tKey])=>{
+        if(Number.isFinite(direct[key])){ prop[key]=prop[tKey]=direct[key]; state.validity[key]=sourceText?VALIDITY.VALID:VALIDITY.REFERENCE; }
+        else { prop[key]=prop[tKey]=null; state.validity[key]=VALIDITY.NOT_EVALUABLE; state.reasonCodes.push(`DIRECT_${key.toUpperCase()}_MISSING`); }
+      });
+      state.source="manual_direct"; state.sourceId=sourceText||"manual.unsourced"; state.applied=true;
+      if(!sourceText) state.warnings.push(tempWarn("ボルトの使用温度直接値に出典がないため、参考値として扱います。"));
+      return state;
+    }
+    if(Number.isFinite(manualFactor)){
+      const k = manualFactor;
+      prop.sy = prop.syT = prop.sy20 * k;
+      prop.rm = prop.rmT = prop.rm20 * k;
+      prop.proof = prop.proofT = prop.proof20 * k;
+      state.kSy = state.kRm = state.kProof = k;
+      state.source = "manual";
+      state.sourceId = sourceText || "manual.single_factor.unsourced";
+      state.applied = true;
+      state.validity={sy:VALIDITY.REFERENCE,rm:VALIDITY.REFERENCE,proof:VALIDITY.REFERENCE};
+      appendNote(prop, `温度補正: 手入力kbolt=${fmt(k,3)}をSy/Rp0.2・Rm・proofへ適用`);
+      state.warnings.push(tempWarn("単一のボルト補正係数を複数物性へ適用しているため、参考評価です。正式なOK根拠には使用しません。"));
+      if(k > 1) state.warnings.push(tempWarn(`ボルト強度補正係数kbolt=${fmt(k,3)}が1.0を超えています。強度上昇を見込む場合は材料メーカー値または試験値で確認してください。`));
+      return state;
+    }
+    if(prop.family === "carbon" && CARBON_BOLT_SY_TEMP_MPA[cls]){
+      const syResult = interpolateTempTable(CARBON_BOLT_SY_TEMP_MPA[cls], TboltC);
+      state.range=[syResult.minTemperatureC,syResult.maxTemperatureC];
+      if(!syResult.inRange){
+        prop.sy=prop.syT=prop.rm=prop.rmT=prop.proof=prop.proofT=null;
+        state.validity={sy:VALIDITY.NOT_EVALUABLE,rm:VALIDITY.NOT_EVALUABLE,proof:VALIDITY.NOT_EVALUABLE};
+        state.reasonCodes.push(syResult.reasonCode); state.source="auto"; state.sourceId="bolt.carbon.temperature.sy.v1"; state.table=`CARBON_BOLT_SY_TEMP_MPA[${cls}]`;
+        state.warnings.push(tempWarn(`ボルト温度${fmt(TboltC,1)}℃は登録範囲${fmt(syResult.minTemperatureC,0)}〜${fmt(syResult.maxTemperatureC,0)}℃外です。端点値を代用せず、強度判定を判定不能とします。`,"ng"));
+        return state;
+      }
+      const sy20 = CARBON_BOLT_SY_TEMP_MPA[cls][0][1];
+      const k = syResult.value / sy20;
+      prop.sy = prop.syT = syResult.value;
+      prop.rm = prop.rmT = prop.rm20 * k;
+      prop.proof = prop.proofT = prop.proof20 * k;
+      state.kSy = state.kRm = state.kProof = k;
+      state.source = "auto";
+      state.sourceId = "bolt.carbon.temperature.sy.v1";
+      state.applied = true;
+      state.validity={sy:VALIDITY.VALID,rm:VALIDITY.REFERENCE,proof:VALIDITY.REFERENCE};
+      state.table = `CARBON_BOLT_SY_TEMP_MPA[${cls}]`;
+      appendNote(prop, `温度補正: ${cls} Sy(T=${fmt(TboltC,0)}℃)=${fmt(prop.syT,1)} MPa。Rm/proofはkSy=${fmt(k,3)}による参考補正`);
+      state.warnings.push(tempWarn(`ボルトRm(T)は直接の引張強さ温度表ではなく、Sy/Rp0.2の低下係数kSy=${fmt(k,3)}を代用した参考補正です。重要設計では材料メーカー値で確認してください。`));
+      return state;
+    }
+    let kTable = null;
+    let tableName = "";
+    if(prop.family === "stainless" && prop.series === "austenitic"){
+      kTable = STAINLESS_AUSTENITIC_KSY;
+      tableName = "STAINLESS_AUSTENITIC_KSY";
+    }else if(prop.family === "stainless" && prop.grade === "C1"){
+      kTable = STAINLESS_C1_KSY;
+      tableName = "STAINLESS_C1_KSY";
+    }else if(prop.family === "stainless" && prop.grade === "C3"){
+      kTable = STAINLESS_C3_KSY;
+      tableName = "STAINLESS_C3_KSY";
+    }
+    if(kTable){
+      const kResult = interpolateTempTable(kTable, TboltC);
+      state.range=[kResult.minTemperatureC,kResult.maxTemperatureC];
+      if(!kResult.inRange){
+        prop.sy=prop.syT=prop.rm=prop.rmT=prop.proof=prop.proofT=null;
+        state.validity={sy:VALIDITY.NOT_EVALUABLE,rm:VALIDITY.NOT_EVALUABLE,proof:VALIDITY.NOT_EVALUABLE};
+        state.reasonCodes.push(kResult.reasonCode); state.source="auto"; state.sourceId="bolt.stainless.temperature.ksy.v1"; state.table=tableName;
+        state.warnings.push(tempWarn(`ボルト温度${fmt(TboltC,1)}℃は登録範囲${fmt(kResult.minTemperatureC,0)}〜${fmt(kResult.maxTemperatureC,0)}℃外です。端点値を代用せず、強度判定を判定不能とします。`,"ng"));
+        return state;
+      }
+      const k = kResult.value;
+      prop.sy = prop.syT = prop.sy20 * k;
+      prop.rm = prop.rmT = prop.rm20 * k;
+      prop.proof = prop.proofT = prop.proof20 * k;
+      state.kSy = state.kRm = state.kProof = k;
+      state.source = "auto";
+      state.sourceId = "bolt.stainless.temperature.ksy.v1";
+      state.applied = true;
+      state.validity={sy:VALIDITY.REFERENCE,rm:VALIDITY.REFERENCE,proof:VALIDITY.REFERENCE};
+      state.table = tableName;
+      appendNote(prop, `温度補正: ${tableName} kSy=${fmt(k,3)}をSy/Rp0.2・Rm・proofへ適用`);
+      if(prop.series === "austenitic") state.warnings.push(tempWarn("A1/A2/A3/A4/A5ステンレスの温度補正は代表参考値です。A1快削系や50クラスでは実材料・加工状態の影響を確認してください。"));
+      state.warnings.push(tempWarn(`ステンレスRm(T)は直接の引張強さ温度表ではなく、kSy=${fmt(k,3)}を代用した参考補正です。重要設計では材料メーカー値で確認してください。`));
+      return state;
+    }
+    prop.sy=prop.syT=prop.rm=prop.rmT=prop.proof=prop.proofT=null;
+    state.validity={sy:VALIDITY.NOT_EVALUABLE,rm:VALIDITY.NOT_EVALUABLE,proof:VALIDITY.NOT_EVALUABLE};
+    state.reasonCodes.push("TEMP_TABLE_MISSING");
+    if(prop.family === "stainless" && (prop.grade === "C4" || prop.grade === "F1")){
+      state.warnings.push(tempWarn("選択されたステンレス区分は温度補正テーブル未登録です。材料メーカー値または手入力補正係数 kbolt を指定してください。"));
+    }else{
+      state.warnings.push(tempWarn(`強度区分${cls}は自動温度補正テーブル未登録です。材料メーカー値または手入力補正係数 kbolt を指定してください。`));
+    }
+    return state;
+  }
+  function applyTemperatureToFemaleMaterial(femaleMaterialKey, femaleMaterial, SyInt20, SuInt20, bearingAllow20, TintC, options){
+    const enabled = !!options.enabled;
+    const manualFactor = options.manualFactor;
+    const state = {
+      SyInt:SyInt20, SuInt:SuInt20, bearingAllow:bearingAllow20,
+      SyInt20, SuInt20, bearingAllow20,
+      kSy:1, kSu:1, kBearing:1, kE:null, source:enabled ? "none" : "off", sourceId:enabled?null:`female.${femaleMaterialKey}.room.v1`, applied:false, warnings:[], table:"", validity:{sy:VALIDITY.VALID,su:VALIDITY.VALID,bearing:VALIDITY.VALID},reasonCodes:[],range:null
+    };
+    const applyK = (k, source, table, kE=null) => {
+      state.SyInt = SyInt20 * k;
+      state.SuInt = SuInt20 * k;
+      state.bearingAllow = bearingAllow20 * k;
+      state.kSy = state.kSu = state.kBearing = k;
+      state.kE = kE;
+      state.source = source;
+      state.applied = true;
+      state.table = table;
+    };
+    if(!enabled) return state;
+    const sourceText=(options.sourceText||"").trim();
+    const direct={sy:options.directSy,su:options.directSu,bearing:options.directBearing};
+    const hasAnyDirect=Object.values(direct).some(Number.isFinite);
+    if(hasAnyDirect){
+      [["sy","SyInt"],["su","SuInt"],["bearing","bearingAllow"]].forEach(([key,outKey])=>{
+        if(Number.isFinite(direct[key])){ state[outKey]=direct[key]; state.validity[key]=sourceText?VALIDITY.VALID:VALIDITY.REFERENCE; }
+        else { state[outKey]=null; state.validity[key]=VALIDITY.NOT_EVALUABLE; state.reasonCodes.push(`DIRECT_${key.toUpperCase()}_MISSING`); }
+      });
+      state.source="manual_direct"; state.sourceId=sourceText||"manual.unsourced"; state.applied=true;
+      if(!sourceText) state.warnings.push(tempWarn("めねじ・座面の使用温度直接値に出典がないため、参考値として扱います。"));
+      return state;
+    }
+    if(Number.isFinite(manualFactor)){
+      applyK(manualFactor, "manual", "manual");
+      state.sourceId=sourceText||"manual.single_factor.unsourced";
+      state.validity={sy:VALIDITY.REFERENCE,su:VALIDITY.REFERENCE,bearing:VALIDITY.REFERENCE};
+      state.warnings.push(tempWarn("単一のめねじ材補正係数を複数物性へ適用しているため、参考評価です。正式なOK根拠には使用しません。"));
+      if(manualFactor > 1) state.warnings.push(tempWarn(`めねじ材強度補正係数kint=${fmt(manualFactor,3)}が1.0を超えています。強度上昇を見込む場合は材料メーカー値または試験値で確認してください。`));
+      return state;
+    }
+    if(!femaleMaterial || femaleMaterialKey === "manual"){
+      state.SyInt=state.SuInt=state.bearingAllow=null;
+      state.validity={sy:VALIDITY.NOT_EVALUABLE,su:VALIDITY.NOT_EVALUABLE,bearing:VALIDITY.NOT_EVALUABLE}; state.reasonCodes.push("TEMP_TABLE_MISSING");
+      state.warnings.push(tempWarn("めねじ材は手入力です。自動温度補正は適用していません。使用温度での材料値または手入力補正係数 kint を指定してください。"));
+      return state;
+    }
+    let kTable = null;
+    let eTable = null;
+    let tableName = "";
+    if(femaleMaterial.category === "steel"){
+      kTable = FEMALE_STEEL_GENERIC_KSY; eTable = FEMALE_STEEL_GENERIC_KE; tableName = "FEMALE_STEEL_GENERIC_KSY";
+    }else if(femaleMaterialKey === "SUS304_annealed"){
+      kTable = FEMALE_SUS304_KSY; eTable = FEMALE_STAINLESS_KE; tableName = "FEMALE_SUS304_KSY";
+    }else if(femaleMaterialKey === "SUS316_annealed" || femaleMaterialKey === "SUS316L_annealed"){
+      kTable = FEMALE_SUS316_KSY; eTable = FEMALE_STAINLESS_KE; tableName = "FEMALE_SUS316_KSY";
+    }else if(femaleMaterialKey === "A6061_T6" || femaleMaterialKey === "A6061_T6_typical"){
+      kTable = FEMALE_A6061_T6_KSY_REF; tableName = "FEMALE_A6061_T6_KSY_REF";
+    }else if(femaleMaterialKey === "PEEK_unfilled"){
+      kTable = FEMALE_PEEK_KSY_REF; tableName = "FEMALE_PEEK_KSY_REF";
+    }
+    if(kTable){
+      const kResult = interpolateTempTable(kTable, TintC);
+      const eResult = eTable ? interpolateTempTable(eTable, TintC) : null;
+      state.range=[kResult.minTemperatureC,kResult.maxTemperatureC];
+      if(!kResult.inRange){
+        state.SyInt=state.SuInt=state.bearingAllow=null;
+        state.validity={sy:VALIDITY.NOT_EVALUABLE,su:VALIDITY.NOT_EVALUABLE,bearing:VALIDITY.NOT_EVALUABLE};
+        state.reasonCodes.push(kResult.reasonCode); state.source="auto"; state.sourceId="female.temperature.ksy.v1"; state.table=tableName;
+        state.warnings.push(tempWarn(`めねじ材温度${fmt(TintC,1)}℃は登録範囲${fmt(kResult.minTemperatureC,0)}〜${fmt(kResult.maxTemperatureC,0)}℃外です。端点値を代用せず、依存判定を判定不能とします。`,"ng"));
+        return state;
+      }
+      applyK(kResult.value, "auto", tableName, eResult ? eResult.value : null);
+      state.sourceId="female.temperature.ksy.v1";
+      state.validity={sy:VALIDITY.REFERENCE,su:VALIDITY.REFERENCE,bearing:VALIDITY.REFERENCE};
+      if(femaleMaterialKey === "A6061_T6" || femaleMaterialKey === "A6061_T6_typical"){
+        state.warnings.push(tempWarn("A6061-T6の温度補正は初期判断用の参考値です。長時間高温では過時効・強度低下が大きくなる可能性があるため、ミルシート、高温強度データ、保持時間を確認してください。"));
+        if(TintC >= 150) state.warnings.push(tempWarn("A6061-T6は150℃以上で過時効・強度低下の影響が大きくなります。ミルシート、高温強度データ、保持時間を確認してください。"));
+      }
+      if(femaleMaterialKey === "PEEK_unfilled"){
+        state.warnings.push(tempWarn("PEEKは温度に関係なくクリープ・応力緩和の評価が必要です。本アプリは瞬時強度の参考補正のみで、クリープは計算していません。"));
+        if(TintC >= 100) state.warnings.push(tempWarn("PEEKは100℃以上で強度低下とクリープ影響が大きくなります。保持時間、圧縮強度、クリープデータを確認してください。", "ng"));
+      }
+      return state;
+    }
+    state.SyInt=state.SuInt=state.bearingAllow=null;
+    state.validity={sy:VALIDITY.NOT_EVALUABLE,su:VALIDITY.NOT_EVALUABLE,bearing:VALIDITY.NOT_EVALUABLE}; state.reasonCodes.push("TEMP_TABLE_MISSING");
+    if(["A5052_H32","A5052_O","ADC12_as_cast"].includes(femaleMaterialKey)){
+      state.warnings.push(tempWarn("A5052/ADC12は加工硬化状態、鋳造品質、保持時間による高温強度差が大きいため、自動温度補正を適用していません。手入力補正係数 kint または高温材料データを指定してください。"));
+    }else if(femaleMaterialKey === "PBI_unfilled"){
+      state.warnings.push(tempWarn("PBIは高温特性に優れますが、ねじ山評価にはグレード別の圧縮強度・クリープ・温度依存データが必要です。自動補正は適用していません。"));
+    }else{
+      state.warnings.push(tempWarn(`${femaleMaterial.label}は自動温度補正テーブル未登録です。材料メーカー値または手入力補正係数 kint を指定してください。`));
+    }
+    return state;
+  }
+  function renderTemperatureReview(review){
+    $("temperatureReview").innerHTML = review.cards.map(c => `
+      <div class="temp-card">
+        <h3>${c.kind}</h3>
+        <div class="temp-meta">${badge(c.status, c.label)}<span class="temp-main">${c.value || c.range}</span></div>
+        <div class="temp-body">${c.body}</div>
+        <div class="temp-source">参照: ${c.source}</div>
+      </div>
+    `).join("");
+  }
+  function buildTemperatureReview(enabled, TboltC, TintC, boltState, femaleState){
+    const sourceLabel = {off:"OFF", auto:"自動", manual:"手入力", none:"未適用"};
+    const sourceStatus = src => src === "auto" ? "ok" : (src === "manual" ? "warn" : (src === "off" ? "neutral" : "warn"));
+    const worstValidity=v=>Object.values(v).includes(VALIDITY.NOT_EVALUABLE)?VALIDITY.NOT_EVALUABLE:(Object.values(v).includes(VALIDITY.REFERENCE)?VALIDITY.REFERENCE:VALIDITY.VALID);
+    const validityBadge=v=>v===VALIDITY.VALID?{status:"ok",label:"有効"}:(v===VALIDITY.REFERENCE?{status:"neutral",label:"参考"}:{status:"neutral",label:"判定不能"});
+    const boltBadge=validityBadge(worstValidity(boltState.validity));
+    const femaleBadge=validityBadge(worstValidity(femaleState.validity));
+    return {cards:[
+      {
+        kind:"温度補正",
+        status:enabled ? "warn" : "neutral",
+        label:enabled ? "ON" : "OFF",
+        value:`Tbolt ${fmt(TboltC,0)} °C / Tint ${fmt(TintC,0)} °C`,
+        body:enabled ? "材料強度を補正します。線膨張差による軸力変動は追加オプションON時のみ反映します。クリープ、応力緩和、摩擦係数の温度依存は自動計算していません。" : "温度補正OFFのため、20℃基準の既存強度値をそのまま使用します。",
+        source:"入力設定"
+      },
+      {
+        kind:"ボルト強度",
+        status:enabled?boltBadge.status:sourceStatus(boltState.source),
+        label:enabled?boltBadge.label:(sourceLabel[boltState.source] || boltState.source),
+        value:`kSy=${fmt(boltState.kSy,3)} / Sy ${fmt(boltState.prop.sy20,1)}→${fmt(boltState.prop.syT,1)} MPa`,
+        body:`proof ${fmt(boltState.prop.proof20,1)}→${fmt(boltState.prop.proofT,1)} MPa、Rm ${fmt(boltState.prop.rm20,1)}→${fmt(boltState.prop.rmT,1)} MPa。source=${boltState.source}${boltState.table ? `, table=${boltState.table}` : ""}`,
+        source:`${boltState.sourceId||boltState.source}${boltState.range?` / 適用範囲 ${boltState.range[0]}〜${boltState.range[1]}℃`:""}`
+      },
+      {
+        kind:"めねじ材・座面材",
+        status:enabled?femaleBadge.status:sourceStatus(femaleState.source),
+        label:enabled?femaleBadge.label:(sourceLabel[femaleState.source] || femaleState.source),
+        value:`kSy=${fmt(femaleState.kSy,3)} / Sy,int ${fmt(femaleState.SyInt20,1)}→${fmt(femaleState.SyInt,1)} MPa`,
+        body:`Su,int ${fmt(femaleState.SuInt20,1)}→${fmt(femaleState.SuInt,1)} MPa、座面許容 ${fmt(femaleState.bearingAllow20,1)}→${fmt(femaleState.bearingAllow,1)} MPa。kE=${femaleState.kE == null ? "—" : fmt(femaleState.kE,3)}は表示・記録用です。`,
+        source:`${femaleState.sourceId||femaleState.source}${femaleState.range?` / 適用範囲 ${femaleState.range[0]}〜${femaleState.range[1]}℃`:""}`
+      },
+      {
+        kind:"別途評価が必要な温度効果",
+        status:enabled ? "warn" : "neutral",
+        label:"要別評価",
+        value:"クリープ等",
+        body:"線膨張差は追加オプションON時のみ簡易反映します。クリープ、応力緩和、摩擦係数の温度依存、ガスケット非線形、過渡温度勾配は別計算または実測値で評価してください。",
+        source:"設計範囲"
+      }
+    ]};
+  }
+  function thermalMaterialState(kind, material, T, manualE, manualAlphaMicro){
+    const warnings = [];
+    const state = {
+      kind,
+      E20_MPa:material && Number.isFinite(material.E20_MPa) ? material.E20_MPa : null,
+      alpha20_perK:material && Number.isFinite(material.alpha20_perK) ? material.alpha20_perK : null,
+      E_MPa:null,
+      alpha_perK:null,
+      kE:1,
+      ESource:"preset",
+      alphaSource:"preset",
+      source:material && material.thermalSource ? material.thermalSource : "manual required",
+      note:material && material.thermalNote ? material.thermalNote : "材料プリセットに熱物性がありません。",
+      valid:false, hasElasticModulus:false, hasThermalExpansion:false,
+      warnings
+    };
+    if(Number.isFinite(manualE) && manualE > 0){
+      state.E_MPa = manualE;
+      state.ESource = "manual";
+    }else if(state.E20_MPa != null){
+      state.E_MPa = state.E20_MPa;
+      if(material && material.E_ratio_table){
+        const eResult = interpolateTempTable(material.E_ratio_table, T);
+        if(eResult.inRange){
+          state.kE = eResult.value;
+          state.E_MPa = state.E20_MPa * state.kE;
+          state.ESource = "preset E(T)";
+        }else{
+          state.E_MPa=null;
+          warnings.push(tempWarn(`${kind}のE(T)参照温度が表範囲外です。端点値を代用しません。剛性推定ではEを手入力してください。`,"ng"));
+        }
+      }else{
+        warnings.push(tempWarn(`${kind}のEは20℃近傍のプリセット代表値を使用しています。E(T)の温度依存は未反映です。`));
+      }
+    }else{
+      warnings.push(tempWarn(`${kind}の縦弾性係数Eが未設定です。材料プリセットを選ぶか、Eを手入力してください。`, "ng"));
+    }
+    if(Number.isFinite(manualAlphaMicro) && manualAlphaMicro >= 0){
+      state.alpha_perK = manualAlphaMicro * 1e-6;
+      state.alphaSource = "manual";
+    }else if(state.alpha20_perK != null){
+      state.alpha_perK = state.alpha20_perK;
+      warnings.push(tempWarn(`${kind}の線膨張係数αは20℃近傍のプリセット代表値を使用しています。α(T)の温度依存は未反映です。`));
+    }else{
+      warnings.push(tempWarn(`${kind}の線膨張係数αが未設定です。材料プリセットを選ぶか、αを手入力してください。`, "ng"));
+    }
+    state.hasElasticModulus = Number.isFinite(state.E_MPa) && state.E_MPa > 0;
+    state.hasThermalExpansion = Number.isFinite(state.alpha_perK) && state.alpha_perK >= 0;
+    state.valid = state.hasElasticModulus && state.hasThermalExpansion;
+    return state;
+  }
+  function calcThermalPreloadShift(args){
+    const enabled = $("useThermalPreload") && $("useThermalPreload").checked;
+    const off = {
+      enabled:false, applied:false, deltaF_N:0, deltaFree_mm:0, deltaBolt_mm:0, deltaClamp_mm:0,
+      FnomT_N:args.Fnom, FmaxT_N:args.Fmax, FminT_N:args.Fmin,
+      FmaxDesign_N:args.Fmax, FminRetention_N:args.Fmin,
+      linear:{Fnom_N:args.Fnom,Fmax_N:args.Fmax,Fmin_N:args.Fmin},
+      envelopes:{strength_N:args.Fmax,retentionRaw_N:args.Fmin,minClamp_N:args.Fmin},
+      FminClamp_N:args.Fmin, thermalContactState:CONTACT_STATE.CONTACT,
+      kb_N_per_mm:null, kc_N_per_mm:null, keq_N_per_mm:null,
+      warnings:[], boltMaterial:null, clampMaterial:null, mode:"off"
+    };
+    if(!enabled) return off;
+    const warnings = [];
+    const mode = $("thermalStiffnessMode").value;
+    const Tref = num("thermalRefC",20);
+    const Lb = Math.max(0, num("boltEffectiveLength",0));
+    const Lc = Math.max(0, num("clampEffectiveLength",0));
+    const Ac = Math.max(0, num("clampEffectiveArea",0));
+    const boltMaterial = thermalMaterialState("ボルト", args.boltMaterial, args.TboltC, numOrNull("manualBoltElasticModulus"), numOrNull("manualBoltAlpha"));
+    const clampMaterial = thermalMaterialState("締結体/被締結材", args.clampMaterial, args.TintC, numOrNull("manualClampElasticModulus"), numOrNull("manualClampAlpha"));
+    const relevantThermalWarnings = w => mode !== "direct" || !/縦弾性係数|E\(T\)|のEは/.test(w.text);
+    warnings.push(...boltMaterial.warnings.filter(relevantThermalWarnings), ...clampMaterial.warnings.filter(relevantThermalWarnings));
+    let kb = NaN;
+    let kc = NaN;
+    if(mode === "direct"){
+      kb = num("boltStiffnessKNmm",NaN) * 1000;
+      kc = num("clampStiffnessKNmm",NaN) * 1000;
+      if(!(kb > 0)) warnings.push(tempWarn("ボルト剛性kbを直接入力してください。単位はkN/mmです。", "ng"));
+      if(!(kc > 0)) warnings.push(tempWarn("締結体剛性kcを直接入力してください。単位はkN/mmです。", "ng"));
+    }else{
+      if(!(Lb > 0)) warnings.push(tempWarn("ボルト有効伸び長さLb,effを0より大きくしてください。", "ng"));
+      if(!(Lc > 0)) warnings.push(tempWarn("締結体有効圧縮長さLc,effを0より大きくしてください。", "ng"));
+      if(!(Ac > 0)) warnings.push(tempWarn("締結体有効圧縮面積Ac,effを0より大きくしてください。", "ng"));
+      if(boltMaterial.hasElasticModulus && Lb > 0) kb = boltMaterial.E_MPa * args.As / Lb;
+      if(clampMaterial.hasElasticModulus && Lc > 0 && Ac > 0) kc = clampMaterial.E_MPa * Ac / Lc;
+    }
+    const deltaBolt = boltMaterial.hasThermalExpansion && Lb > 0 ? boltMaterial.alpha_perK * Lb * (args.TboltC - Tref) : NaN;
+    const deltaClamp = clampMaterial.hasThermalExpansion && Lc > 0 ? clampMaterial.alpha_perK * Lc * (args.TintC - Tref) : NaN;
+    const valid = Number.isFinite(kb) && kb > 0 && Number.isFinite(kc) && kc > 0 && Number.isFinite(deltaBolt) && Number.isFinite(deltaClamp);
+    if(!valid){
+      return {...off, enabled:true, mode, warnings, boltMaterial, clampMaterial};
+    }
+    const keq = kb * kc / (kb + kc);
+    const deltaFree = deltaClamp - deltaBolt;
+    const deltaF = keq * deltaFree;
+    const thermalEnvelope=calculateThermalEnvelopes({Fnom_N:args.Fnom,Fmax_N:args.Fmax,Fmin_N:args.Fmin,deltaF_N:deltaF});
+    const FnomT=thermalEnvelope.linear.Fnom_N;
+    const FmaxT=thermalEnvelope.linear.Fmax_N;
+    const FminT=thermalEnvelope.linear.Fmin_N;
+    const FstrengthEnv=thermalEnvelope.envelopes.strength_N;
+    const FretentionRaw=thermalEnvelope.envelopes.retentionRaw_N;
+    const FminClamp=thermalEnvelope.envelopes.minClamp_N;
+    const thermalContactState=thermalEnvelope.contactState;
+    const absBase = Math.max(Math.abs(args.Fnom),1);
+    if(Math.abs(deltaF) > 0.2 * absBase) warnings.push(tempWarn(`熱膨張差による軸力変動ΔF=${kN(deltaF)} kNが代表軸力Fnomの20%を超えています。温度分布、拘束条件、E・α・有効長さを確認してください。`));
+    if(thermalContactState!==CONTACT_STATE.CONTACT) warnings.push(tempWarn(`熱膨張差だけで締結面が${thermalContactState===CONTACT_STATE.LIMIT?"分離限界":"分離"}です。保持力は0 Nとして評価します。`, "ng"));
+    if(Math.abs(args.TboltC - args.TintC) > 80) warnings.push(tempWarn(`ボルト温度と締結材温度の差が${fmt(Math.abs(args.TboltC - args.TintC),1)}℃あります。温度勾配、過渡状態、実機温度分布を確認してください。`));
+    return {
+      enabled:true, applied:true, mode, TrefC:Tref,
+      deltaF_N:deltaF, deltaFree_mm:deltaFree, deltaBolt_mm:deltaBolt, deltaClamp_mm:deltaClamp,
+      FnomT_N:FnomT, FmaxT_N:FmaxT, FminT_N:FminT,
+      linear:{Fnom_N:FnomT,Fmax_N:FmaxT,Fmin_N:FminT},
+      envelopes:{strength_N:FstrengthEnv,retentionRaw_N:FretentionRaw,minClamp_N:FminClamp},
+      FmaxDesign_N:FstrengthEnv, FminRetention_N:FminClamp, FminClamp_N:FminClamp, thermalContactState,
+      LbEff_mm:Lb, LcEff_mm:Lc, AcEff_mm2:Ac, AbEff_mm2:args.As,
+      kb_N_per_mm:kb, kc_N_per_mm:kc, keq_N_per_mm:keq,
+      warnings, boltMaterial, clampMaterial
+    };
+  }
+  function frictionRange(prefix, fallback){
+    const rawMin = Math.max(0, num(prefix+"Min", fallback));
+    const rawNom = Math.max(0, num(prefix, fallback));
+    const rawMax = Math.max(0, num(prefix+"Max", fallback));
+    const orderInvalid = rawMin > rawMax;
+    const nominalOutside = rawNom < rawMin || rawNom > rawMax;
+    return {
+      rawMin, rawNom, rawMax,
+      min: rawMin,
+      max: rawMax,
+      nominal: rawNom,
+      orderInvalid,
+      nominalOutside,
+      valid:!orderInvalid&&!nominalOutside,
+      reasonCode:orderInvalid?"FRICTION_RANGE_REVERSED":(nominalOutside?"FRICTION_NOMINAL_OUTSIDE_RANGE":null)
+    };
+  }
+  function frictionRangeText(r){ return `${fmt(r.min,3)} / ${fmt(r.nominal,3)} / ${fmt(r.max,3)}`; }
+  function mini(name, value){
+    return `<div class="mini-metric"><div class="mname">${name}</div><div class="mvalue">${value}</div></div>`;
+  }
+  function setInputInvalid(id,invalid){
+    const el=$(id);
+    if(!el) return;
+    el.classList.toggle("input-error",!!invalid);
+    el.setAttribute("aria-invalid",invalid?"true":"false");
+  }
+
+  function updateFemaleMaterialPresetOptions(){
+    const select = $("femaleMaterialPreset");
+    if(!select || select.options.length > 0) return;
+    FEMALE_MATERIAL_GROUPS.forEach(group => {
+      const og = document.createElement("optgroup");
+      og.label = group.name;
+      Object.entries(group.items).forEach(([key, item]) => {
+        const opt = document.createElement("option");
+        opt.value = key;
+        opt.textContent = item.sy == null ? item.label : `${item.label}（Sy/Rp0.2 ${item.sy} / Su ${item.su} MPa）`;
+        og.appendChild(opt);
+      });
+      select.appendChild(og);
+    });
+    select.value = "SS400";
+  }
+
+  function selectedFemaleMaterial(){
+    const key = $("femaleMaterialPreset") ? $("femaleMaterialPreset").value : "manual";
+    return {key, item: FEMALE_MATERIAL_BASE[key] || FEMALE_MATERIAL_BASE.manual};
+  }
+
+  function applyFemaleMaterialPreset(updateBearing=true){
+    const {item} = selectedFemaleMaterial();
+    if(!item || item.sy == null) {
+      if($("femaleMaterialNote")) $("femaleMaterialNote").textContent = item ? item.note : "手入力値を使用します。";
+      return;
+    }
+    $("femaleYield").value = item.sy;
+    $("femaleUltimate").value = item.su;
+    if(updateBearing && $("linkBearingToFemale").checked && item.bearing != null) $("bearingAllow").value = item.bearing;
+    if($("femaleMaterialNote")) $("femaleMaterialNote").textContent = item.note || "プリセット値を反映しました。";
+  }
+
+  function updateSelectors(){
+    updateFemaleMaterialPresetOptions();
+    const sizeSelect = $("threadSize");
+    if(sizeSelect.options.length === 0){
+      THREADS.forEach(t => {
+        const opt = document.createElement("option");
+        opt.value = t.d;
+        opt.textContent = `${t.label}（並目P=${t.coarse}）`;
+        sizeSelect.appendChild(opt);
+      });
+      sizeSelect.value = "4";
+    }
+    const pc = $("propertyClass");
+    if(pc.options.length === 0){
+      PROPERTY_GROUPS.forEach(group => {
+        const og = document.createElement("optgroup");
+        og.label = group.name;
+        Object.keys(group.items).forEach(k => {
+          const item = group.items[k];
+          const opt = document.createElement("option");
+          opt.value = k;
+          opt.textContent = item.family === "stainless" ? `${k}（Rm ${item.rm} / Rp0.2 ${item.sy} MPa）` : `${k}（Rm ${item.rm} / Sy ${item.sy} MPa）`;
+          og.appendChild(opt);
+        });
+        pc.appendChild(og);
+      });
+      pc.value = "A2-70";
+    }
+    updateFinePitchOptions();
+  }
+
+  function updateFinePitchOptions(){
+    const thread = selectedThread();
+    const fine = $("finePitch");
+    const current = fine.value;
+    fine.innerHTML = "";
+    const list = thread.fine;
+    list.forEach(p => {
+      const opt = document.createElement("option");
+      opt.value = p;
+      opt.textContent = `${p} mm`;
+      fine.appendChild(opt);
+    });
+    if(list.map(String).includes(String(current))) fine.value = current;
+    const fineModeOption=[...$("pitchMode").options].find(option=>option.value==="fine");
+    if(fineModeOption) fineModeOption.disabled=list.length===0;
+    if(list.length===0 && $("pitchMode").value==="fine") $("pitchMode").value="coarse";
+    fine.disabled=list.length===0;
+  }
+
+  function maybeAutoGeometry(force=false){
+    const thread = selectedThread();
+    const d = thread.d;
+    if(force || $("autoGeometry").checked){
+      if($("headStyle").value !== "user") $("bearingOuter").value = fmt(autoOuterDia(d),2).replace(/,/g,"");
+      $("holeDia").value = fmt(clearanceDia(d),2).replace(/,/g,"");
+      $("engagementLength").value = fmt(d,2).replace(/,/g,"");
+    }
+  }
+
+  function updatePitchVisibility(){
+    const mode = $("pitchMode").value;
+    $("finePitchBox").classList.toggle("hidden", mode !== "fine");
+    $("customPitchBox").classList.toggle("hidden", mode !== "custom");
+  }
+
+  function applyScatterPreset(){
+    const preset = $("scatterPreset").value;
+    if(preset === "torque25") $("scatterPct").value = 25;
+    if(preset === "managed15") $("scatterPct").value = 15;
+    if(preset === "direct10") $("scatterPct").value = 10;
+  }
+  function updateTemperatureLink(){
+    const linked = $("linkMaterialTemperatures") && $("linkMaterialTemperatures").checked;
+    if(!$("femaleTempC")) return;
+    if(linked) $("femaleTempC").value = $("boltTempC").value;
+    $("femaleTempC").readOnly = !!linked;
+    $("femaleTempC").style.background = linked ? "#f8fafc" : "#fff";
+  }
+  function updateThermalInputVisibility(){
+    if(!$("thermalPreloadOptions")) return;
+    const enabled = $("useThermalPreload").checked;
+    const direct = $("thermalStiffnessMode").value === "direct";
+    $("thermalPreloadOptions").classList.toggle("hidden", !enabled);
+    $("thermalEstimateInputs").classList.toggle("hidden", enabled && direct);
+    $("thermalDirectInputs").classList.toggle("hidden", !enabled || !direct);
+  }
+  function updateThreadUltimateVisibility(){
+    const method=$("threadUltimateMethod").value;
+    $("threadUltimateFactorInputs").classList.toggle("hidden",method!=="factor");
+    $("threadUltimateDirectInputs").classList.toggle("hidden",method!=="direct");
+  }
+  function currentBearingArea(){
+    const thread = selectedThread();
+    const d = thread.d;
+    const Do = num("bearingOuter",1.5*d);
+    const dh = num("holeDia",clearanceDia(d));
+    return Do > dh ? Math.PI/4*(Do*Do - dh*dh) : NaN;
+  }
+  function updateThermalGeometryDefaults(force=false){
+    if(!$("gripLength")) return;
+    if(!force && !$("autoThermalGeometry").checked) return;
+    const thread = selectedThread();
+    const d = thread.d;
+    const jointType = $("thermalJointType").value;
+    const area = currentBearingArea();
+    const currentGrip = num("gripLength",0);
+    const baseGrip = currentGrip > 0 && !force ? currentGrip : Math.max(d, num("engagementLength",d));
+    if(force || jointType !== "user") $("gripLength").value = fmt(baseGrip,3).replace(/,/g,"");
+    if(jointType !== "user"){
+      const boltFactor = jointType === "tapped" ? 0.5 : 0.8;
+      $("boltEffectiveLength").value = fmt(baseGrip + boltFactor*d,3).replace(/,/g,"");
+      $("clampEffectiveLength").value = fmt(baseGrip,3).replace(/,/g,"");
+      if(Number.isFinite(area)) $("clampEffectiveArea").value = fmt(area,4).replace(/,/g,"");
+    }
+  }
+
+  function updateThreadShareControl(){
+    const model = $("threadLoadModel").value;
+    const box = $("firstThreadShareBox");
+    box.classList.toggle("hidden", model !== "custom");
+    if(model === "literature" || model === "conservative") $("firstThreadShare").value = 34;
+  }
+
+  function threadDistribution(nEngaged, model, customShare){
+    const n = Math.max(0, nEngaged);
+    if(n <= 0){
+      return {shares:[], q1:NaN, qMax:NaN, note:"有効ねじ込み長さが0以下です。"};
+    }
+    if(model === "uniform"){
+      const full = Math.floor(n);
+      const frac = n - full;
+      const shares = [];
+      for(let i=0;i<Math.min(full,10);i++) shares.push(1/n);
+      if(frac > 1e-9 && shares.length < 10) shares.push(frac/n);
+      const qMax = shares.length ? Math.max(...shares) : NaN;
+      const hidden = n > shares.length ? ` 表示外の山も均等分担に含みます。` : "";
+      return {shares, q1:shares[0], qMax, note:`均等分担モデル：r=1/(Le/P)。${hidden}`};
+    }
+    if(model === "custom"){
+      const m = Math.max(1, Math.min(10, Math.ceil(n)));
+      const q1 = n <= 1 ? 1 : clamp(customShare,0.01,1.0);
+      const shares = [q1];
+      if(m > 1){
+        const rest = Math.max(0, 1-q1)/(m-1);
+        for(let i=1;i<m;i++) shares.push(rest);
+      }
+      const qMax = shares.length ? Math.max(...shares) : q1;
+      return {shares, q1, qMax, note:`ユーザー指定モデル：第1山r₁=${pct(q1)}、残りは表示山数へ均等配分。局所評価は最大負担山rmax=${pct(qMax)}を使用。`};
+    }
+    const table = THREAD_SHARE_TABLES[model] || THREAD_SHARE_TABLES.literature;
+    const slots = n >= table.length ? table.length : Math.max(1, Math.ceil(n));
+    const base = table.slice(0, slots);
+    const sum = base.reduce((a,b)=>a+b,0);
+    const shares = base.map(x => x/sum);
+    const qMax = shares.length ? Math.max(...shares) : NaN;
+    const label = model === "conservative" ? "保守近似" : "文献代表値";
+    const note = n >= table.length
+      ? `${label}モデル：標準的なナット相当として第1〜${table.length}山を${table.map(x=>Math.round(x*1000)/10).join("/")}%で評価。表示外の山は局所分担に含めない初期近似です。`
+      : `${label}モデル：Le/Pが${table.length}未満のため、先頭${slots}山分を切り出して100%に正規化しています。`;
+    return {shares, q1:shares[0], qMax, note};
+  }
+
+  function renderThreadDistribution(dist){
+    const box = $("threadDistribution");
+    if(!dist.shares.length){
+      box.innerHTML = `<div class="warning-item ng">ねじ山分担率を表示できません。</div>`;
+      $("threadDistributionNote").textContent = dist.note;
+      return;
+    }
+    box.innerHTML = dist.shares.map((q,i) => {
+      const label = `第${i+1}山`;
+      const w = clamp(q*100,0,100);
+      return `<div class="dist-row"><span>${label}</span><div class="bar"><i style="width:${w}%"></i></div><b>${fmt(w,2)}%</b></div>`;
+    }).join("");
+    $("threadDistributionNote").textContent = dist.note;
+  }
+
+  function stainlessMinBreakingTorqueNm(prop, d, P, coarseP){
+    if(!(prop.family === "stainless" && prop.series === "austenitic")) return NaN;
+    if(Math.abs(P - coarseP) > 1e-9) return NaN; // JIS表4はM1.6〜M16の並目ねじ
+    const row = AUSTENITIC_MIN_BREAKING_TORQUE_NM.get(d);
+    if(!row) return NaN;
+    return row[prop.classNum] ?? NaN;
+  }
+
+  function calc(){
+    const warnings = [];
+    const target = Math.max(1, num("targetFs",1.5));
+    const thread = selectedThread();
+    const d = thread.d;
+    const pitchSelection = selectedPitch(thread);
+    const P = pitchSelection.pitch_mm;
+    const cls = $("propertyClass").value;
+    const prop20 = propertyFor(cls, d);
+    const standardApplicability = checkStandardApplicability(cls,prop20,d);
+    const T = num("torque",0) * 1000; // Nmm
+    const tempEnabled = $("useTempCorrection").checked;
+    const TboltC = num("boltTempC",20);
+    const linkedTemps = $("linkMaterialTemperatures").checked;
+    const TintC = linkedTemps ? TboltC : num("femaleTempC",TboltC);
+    if(linkedTemps && $("femaleTempC").value !== $("boltTempC").value) $("femaleTempC").value = $("boltTempC").value;
+    const manualBoltFactor = numOrNull("manualBoltStrengthFactor");
+    const manualFemaleFactor = numOrNull("manualFemaleStrengthFactor");
+    const muGRange = frictionRange("muThread",0.15);
+    const muKRange = frictionRange("muBearing",0.15);
+    const muJRange = frictionRange("jointFriction",0.15);
+    const muG = muGRange.nominal;
+    const muK = muKRange.nominal;
+    const muJ = muJRange.nominal;
+    const Do = num("bearingOuter",1.5*d);
+    const dh = num("holeDia",clearanceDia(d));
+    const Dkm = bearingMean(Do, dh);
+    const scatter = clamp(num("scatterPct",25)/100,0,0.95);
+    const relax = clamp(num("relaxPct",10)/100,0,0.95);
+    const preloadFactor = clamp(num("preloadLimitFactor",0.7),0.1,0.95);
+    const C = clamp(num("jointConstant",0.25),0,0.95);
+    const boltCount = Math.max(1, Math.round(num("boltCount",1)));
+    const axialTotal = Math.max(0, num("axialLoadTotal",0));
+    const shearTotal = Math.max(0, num("shearLoadTotal",0));
+    const axialPer = axialTotal / boltCount;
+    const shearPer = shearTotal / boltCount;
+    const slipPlanes = Math.max(1, Math.round(num("slipPlanes",1)));
+    const Le = Math.max(0, num("engagementLength",d));
+    const etaThread = clamp(num("threadEfficiency",0.85),0.3,1.0);
+    const {key:femaleMaterialKey, item:femaleMaterial} = selectedFemaleMaterial();
+    const SyInt20 = Math.max(1, num("femaleYield",245));
+    const SuInt20 = Math.max(1, num("femaleUltimate",400));
+    const bearingAllow20 = Math.max(1, num("bearingAllow",245));
+    const temperatureSource=$("temperatureSource").value;
+    const boltTempState = applyTemperatureToBoltProperty(prop20, cls, d, TboltC, {enabled:tempEnabled, manualFactor:manualBoltFactor,directSy:numOrNull("manualBoltSyT"),directProof:numOrNull("manualBoltProofT"),directRm:numOrNull("manualBoltRmT"),sourceText:temperatureSource});
+    const femaleTempState = applyTemperatureToFemaleMaterial(femaleMaterialKey, femaleMaterial, SyInt20, SuInt20, bearingAllow20, TintC, {enabled:tempEnabled, manualFactor:manualFemaleFactor,directSy:numOrNull("manualFemaleSyT"),directSu:numOrNull("manualFemaleSuT"),directBearing:numOrNull("manualBearingAllowT"),sourceText:temperatureSource});
+    const prop = boltTempState.prop;
+    const SyInt = femaleTempState.SyInt;
+    const SuInt = femaleTempState.SuInt;
+    const bearingAllow = femaleTempState.bearingAllow;
+    const boltSyValidity=combineValidity(standardApplicability.validity,boltTempState.validity.sy);
+    const boltProofValidity=combineValidity(standardApplicability.validity,boltTempState.validity.proof);
+    const boltRmValidity=combineValidity(standardApplicability.validity,boltTempState.validity.rm);
+    const femaleSyValidity=femaleTempState.validity.sy;
+    const femaleSuValidity=femaleTempState.validity.su;
+    const bearingValidity=femaleTempState.validity.bearing;
+    const tempReview = buildTemperatureReview(tempEnabled, TboltC, TintC, boltTempState, femaleTempState);
+    renderTemperatureReview(tempReview);
+
+    if(T <= 0) warnings.push({type:"ng", text:"締結トルクTが0以下です。軸力と安全率は評価できません。"});
+    if(!pitchSelection.valid) warnings.push({type:"ng",code:pitchSelection.reasonCode,text:`${thread.label}には登録済み細目ピッチがありません。並目へ選び直してください。`});
+    if(!(P > 0 && P < d)) warnings.push({type:"ng",code:"INVALID_PITCH", text:"ピッチPが不正です。Pは呼び径dより小さい正値にしてください。"});
+    setInputInvalid("customPitch",$("pitchMode").value==="custom"&&!(P>0&&P<d));
+    warnings.push(...boltTempState.warnings, ...femaleTempState.warnings);
+    if(tempEnabled){
+      if(TboltC > 300) warnings.push({type:"warn", text:`ボルト温度Tbolt=${fmt(TboltC,1)}℃が300℃を超えています。高温強度、表面処理限界、焼戻し影響、保持時間を材料メーカー値で確認してください。`});
+      if(TintC > 300) warnings.push({type:"warn", text:`めねじ材・締結材温度Tint=${fmt(TintC,1)}℃が300℃を超えています。高温強度、座面面圧許容、クリープ、保持時間を材料メーカー値で確認してください。`});
+      if(!$("useThermalPreload").checked) warnings.push({type:"warn", text:"温度補正ONですが、線膨張差による軸力変化はOFFです。必要な場合は熱膨張軸力オプションを有効にしてください。"});
+    }else if(TboltC!==20 || TintC!==20){
+      warnings.push({type:"warn",code:"ROOM_TEMPERATURE_STRENGTH_USED",text:"材料強度は20℃基準値で評価しています。入力温度での強度判定ではありません。"});
+    }
+    if(femaleMaterial && femaleMaterialKey !== "manual") warnings.push({type:"warn", text:`めねじ材プリセット「${femaleMaterial.label}」を使用中です。値は室温の代表/下限目安であり、ミルシート、熱処理、加工硬化、温度履歴で置き換えてください。`});
+    if(femaleMaterial && femaleMaterial.category === "polymer") warnings.push({type:"warn", text:"樹脂めねじでは、短期強度だけでなくクリープ、温度依存、締付け後の応力緩和、繰返し荷重を別途評価してください。"});
+    if(femaleMaterial && femaleMaterial.category === "cast_aluminum") warnings.push({type:"warn", text:"ダイカスト材のめねじは鋳巣・局所欠陥・肉厚依存が大きいため、重要締結ではねじインサートまたは実体強度試験を推奨します。"});
+    if(SyInt > SuInt) warnings.push({type:"warn", text:"めねじ材のSᵧ,intがSᵤ,intを上回っています。プリセットまたは手入力値を確認してください。"});
+    [
+      ["ねじ面摩擦係数 μG", muGRange],
+      ["座面摩擦係数 μK", muKRange],
+      ["締結体すべり面摩擦係数 μJ", muJRange]
+    ].forEach(([name, r]) => {
+      if(r.orderInvalid) warnings.push({type:"ng",code:"FRICTION_RANGE_REVERSED", text:`${name}は最小値が最大値を上回っています。入力値は自動補正しません。min ≤ maxに修正してください。`});
+      if(r.nominalOutside) warnings.push({type:"ng",code:"FRICTION_NOMINAL_OUTSIDE_RANGE", text:`${name}の代表値がmin〜max範囲外です。入力値は自動補正しません。`});
+      if(r.min < 0.05) warnings.push({type:"warn", text:`${name}の最小値が非常に低い設定です。低摩擦側では軸力・面圧・締付け中応力が大きくなります。`});
+      if(r.max > 0.35) warnings.push({type:"warn", text:`${name}の最大値が高い設定です。高摩擦側では残留軸力やすべり保持力が小さくなります。`});
+    });
+    [["muThread",muGRange],["muBearing",muKRange],["jointFriction",muJRange]].forEach(([prefix,r])=>{
+      setInputInvalid(`${prefix}Min`,!r.valid);
+      setInputInvalid(prefix,!r.valid);
+      setInputInvalid(`${prefix}Max`,!r.valid);
+    });
+    if(!(Do > dh)) warnings.push({type:"ng", text:"座面接触外径Doは穴径dhより大きくしてください。座面面積Abと座面摩擦等価径DKmが計算できません。"});
+    if(standardApplicability.validity===VALIDITY.NOT_EVALUABLE) warnings.push({type:"ng",code:standardApplicability.reasonCode,text:`${cls}は選択径M${d}で規格値の適用範囲外です。形状値は参考表示しますが、規格強度に依存する判定は判定不能です。`});
+    if(cls === "9.8" && d > 16) warnings.push({type:"warn", text:"強度区分9.8は一般に呼び径16 mm以下の範囲で扱われます。選定規格を確認してください。"});
+    if(prop.family === "stainless"){
+      warnings.push({type:"warn", text:`${cls}はステンレス系です。焼付き・かじり、潤滑、相手材電食、塩化物環境、材料証明の強度値を確認してください。`});
+      if(prop.dMax && d > prop.dMax) warnings.push({type:"ng", text:`${cls}はこの実装で規格表の適用上限をM${prop.dMax}相当までとして扱っています。選択呼び径M${d}は規格・製品保証範囲を確認してください。`});
+      if((cls.endsWith("-70") || cls.endsWith("-80") || cls.endsWith("-110")) && d > 20) warnings.push({type:"warn", text:`${cls}の大径品は加工硬化/熱処理強度・入手性・規格適用径を製品規格とミルシートで確認してください。`});
+    }
+    if(prop.note) warnings.push({type:"warn", text:`強度区分${cls}: ${prop.note}`});
+
+    const threadGeometry=calculateThreadGeometry(d,P);
+    const d2=threadGeometry.d2_mm;
+    const d3=threadGeometry.d3_mm;
+    const D1=threadGeometry.D1_mm;
+    const As=threadGeometry.As_mm2;
+    const Anom=threadGeometry.Anom_mm2;
+    const Aroot=threadGeometry.Aroot_mm2;
+    const Abearing = Do > dh ? Math.PI/4*(Do*Do - dh*dh) : NaN;
+    if(d2 <= 0 || d3 <= 0 || As <= 0) warnings.push({type:"ng", text:"ねじ基本寸法が不正です。呼び径dとピッチPの組合せを確認してください。"});
+
+    const caseNom = torqueCase(T, d, d2, P, Dkm, muG, muK);
+    const caseLowMu = torqueCase(T, d, d2, P, Dkm, muGRange.min, muKRange.min);   // 低摩擦 → 最大軸力側
+    const caseHighMu = torqueCase(T, d, d2, P, Dkm, muGRange.max, muKRange.max); // 高摩擦 → 最小軸力側
+    [
+      ["代表摩擦", caseNom], ["低摩擦側", caseLowMu], ["高摩擦側", caseHighMu]
+    ].forEach(([label, c]) => {
+      if(c.denomThread <= 0) warnings.push({type:"ng", text:`${label}のねじ摩擦式で分母が0以下です。摩擦係数またはピッチ条件を確認してください。`});
+    });
+    const Fnom = caseNom.F;
+    const FmuMin = caseLowMu.F;
+    const FmuMax = caseHighMu.F;
+    const Fmax = FmuMin * (1 + scatter);
+    const Fmin = Math.max(0, FmuMax * (1 - scatter) * (1 - relax));
+    const Tthread = caseNom.Tthread;
+    const Tbearing = caseNom.Tbearing;
+    const K = caseNom.K;
+    const Kmin = caseLowMu.K;
+    const Kmax = caseHighMu.K;
+    const thermalPreload = calcThermalPreloadShift({Fnom, Fmax, Fmin, As, boltMaterial:prop, clampMaterial:femaleMaterial, TboltC, TintC});
+    warnings.push(...thermalPreload.warnings);
+    const FnomEval = thermalPreload.FnomT_N;
+    const FmaxDesign = thermalPreload.FmaxDesign_N;
+    const FminRetention = thermalPreload.FminRetention_N;
+
+    if(Number.isFinite(K) && (K < 0.08 || K > 0.35)) warnings.push({type:"warn", text:`代表摩擦からのトルク係数K=${fmt(K,3)}は一般的な初期目安から外れています。摩擦係数、座面外径Do、穴径dh、単位を確認してください。`});
+    if(Number.isFinite(Kmin) && Number.isFinite(Kmax) && (Kmin < 0.08 || Kmax > 0.35)) warnings.push({type:"warn", text:`摩擦最小〜最大を考慮したトルク係数K範囲=${fmt(Kmin,3)}〜${fmt(Kmax,3)}です。軸力範囲が広い場合は実測トルク-軸力校正を推奨します。`});
+
+    const Fproof = Number.isFinite(prop.proof)?prop.proof * As:null;
+    const Fy = Number.isFinite(prop.sy)?prop.sy * As:null;
+    const Fu = Number.isFinite(prop.rm)?prop.rm * As:null;
+    const FrecMax = Number.isFinite(Fy)?preloadFactor * Fy:null;
+    const utilPreload = Number.isFinite(FrecMax)&&FrecMax>0?FmaxDesign / FrecMax:null;
+
+    const jointContact=calculateJointContact({minClampBeforeExternal_N:FminRetention,axialLoadPerBolt_N:axialPer,jointConstantC:C});
+    const Fsep=jointContact.valid?jointContact.separationLoadPerBolt_N:NaN;
+    const sepFs=axialPer>0?Fsep/axialPer:Infinity;
+    const separated=jointContact.valid&&jointContact.contactState!==CONTACT_STATE.CONTACT;
+    if(separated) warnings.push({type:"ng",code:jointContact.contactState===CONTACT_STATE.LIMIT?"JOINT_SEPARATION_LIMIT":"JOINT_SEPARATED",text:jointContact.contactState===CONTACT_STATE.LIMIT?"外部軸力により締結面が分離限界です。摩擦保持力は0 Nとして評価します。":"外部軸力により締結面が分離しています。摩擦保持力は0 Nとして評価します。"});
+
+    const FserviceTension = separated ? Math.max(FmaxDesign + C*axialPer, axialPer) : FmaxDesign + C*axialPer;
+    const Fcrit = Math.max(FmaxDesign, FserviceTension);
+    const sigmaService = Fcrit / As;
+    const sigmaNom = FnomEval / As;
+    const sigmaMax = FmaxDesign / As;
+    const sfProof = Number.isFinite(Fproof)?Fproof / Fcrit:null;
+    const sfYieldTension = Number.isFinite(Fy)?Fy / Fcrit:null;
+    const sfUltimate = Number.isFinite(Fu)?Fu / Fcrit:null;
+
+    const TthreadMax = Fmax * caseLowMu.threadArm;
+    const tauBoltY = Number.isFinite(prop.sy)?VON_MISES_SHEAR_RATIO * prop.sy:NaN;
+    const tauTight = (d3 > 0) ? 16*TthreadMax/(Math.PI*Math.pow(d3,3)) : NaN;
+    const sigmaTight = FmaxDesign / As;
+    const vmTight = Math.sqrt(sigmaTight*sigmaTight + 3*tauTight*tauTight);
+    const sfTorsion = Number.isFinite(tauBoltY)?tauBoltY / tauTight:null;
+    const sfVmTight = Number.isFinite(prop.sy)?prop.sy / vmTight:null;
+
+    const shearArea = $("shearPlane").value === "shank" ? Anom : Aroot;
+    const tauShear = shearPer > 0 ? shearPer/shearArea : 0;
+    const vmService = Math.sqrt(sigmaService*sigmaService + 3*tauShear*tauShear);
+    const sfDirectShear = shearPer > 0 ? (Number.isFinite(prop.sy)?(VON_MISES_SHEAR_RATIO*prop.sy)/tauShear:null) : Infinity;
+    const sfServiceVm = (shearPer > 0 || axialPer > 0) ? (Number.isFinite(prop.sy)?prop.sy/vmService:null) : Infinity;
+
+    const Aext = Math.max(0, etaThread * Math.PI/P * Le * D1 * (P/2 + 0.577350269*(d2 - D1)));
+    const Aint = Math.max(0, etaThread * Math.PI/P * Le * d * (P/2 + 0.577350269*(d - d2)));
+    const tauIntY = Number.isFinite(SyInt)?VON_MISES_SHEAR_RATIO * SyInt:NaN;
+    const capExtThreadY = Number.isFinite(tauBoltY)?Aext * tauBoltY:null;
+    const capIntThreadY = Number.isFinite(tauIntY)?Aint * tauIntY:null;
+    const tauExtThread = Aext > 0 ? Fcrit/Aext : NaN;
+    const tauIntThread = Aint > 0 ? Fcrit/Aint : NaN;
+    const sfExtThread = Number.isFinite(capExtThreadY)?capExtThreadY / Fcrit:null;
+    const sfIntThread = Number.isFinite(capIntThreadY)?capIntThreadY / Fcrit:null;
+    const nEngaged = P > 0 ? Le/P : NaN;
+    const dist = threadDistribution(nEngaged, $("threadLoadModel").value, clamp(num("firstThreadShare",34)/100,0.01,1));
+    renderThreadDistribution(dist);
+    const threadCountForArea = Math.max(1, nEngaged);
+    const AextPerThread = Aext / threadCountForArea;
+    const AintPerThread = Aint / threadCountForArea;
+    const q1 = dist.q1;
+    const qPeak = dist.qMax || dist.q1;
+    const tauExtThreadPeak = AextPerThread > 0 ? (qPeak * Fcrit)/AextPerThread : NaN;
+    const tauIntThreadPeak = AintPerThread > 0 ? (qPeak * Fcrit)/AintPerThread : NaN;
+    const sfExtThreadPeak = (qPeak > 0&&Number.isFinite(tauBoltY)) ? (AextPerThread * tauBoltY) / (qPeak * Fcrit) : null;
+    const sfIntThreadPeak = (qPeak > 0&&Number.isFinite(tauIntY)) ? (AintPerThread * tauIntY) / (qPeak * Fcrit) : null;
+    const ultimateMethod=$("threadUltimateMethod").value;
+    const ultimateSource=$("threadUltimateSource").value.trim();
+    let boltTauUltimate={value_MPa:null,validity:VALIDITY.NOT_EVALUABLE,sourceId:null};
+    let femaleTauUltimate={value_MPa:null,validity:VALIDITY.NOT_EVALUABLE,sourceId:null};
+    if(ultimateMethod==="factor"){
+      boltTauUltimate={value_MPa:Number.isFinite(prop.rm)?num("boltTauUltimateFactor",0.60)*prop.rm:null,validity:combineValidity(boltRmValidity,VALIDITY.REFERENCE),sourceId:"thread.ultimate.factor.v1"};
+      femaleTauUltimate={value_MPa:Number.isFinite(SuInt)?num("femaleTauUltimateFactor",0.60)*SuInt:null,validity:combineValidity(femaleSuValidity,VALIDITY.REFERENCE),sourceId:"thread.ultimate.factor.v1"};
+    }else if(ultimateMethod==="direct"){
+      const directValidity=ultimateSource?VALIDITY.VALID:VALIDITY.REFERENCE;
+      boltTauUltimate={value_MPa:numOrNull("boltTauUltimate"),validity:Number.isFinite(numOrNull("boltTauUltimate"))?combineValidity(boltRmValidity,directValidity):VALIDITY.NOT_EVALUABLE,sourceId:ultimateSource||"manual.unsourced"};
+      femaleTauUltimate={value_MPa:numOrNull("femaleTauUltimate"),validity:Number.isFinite(numOrNull("femaleTauUltimate"))?combineValidity(femaleSuValidity,directValidity):VALIDITY.NOT_EVALUABLE,sourceId:ultimateSource||"manual.unsourced"};
+    }
+    const threadStrength=calculateThreadStrength({Aext_mm2:Aext,Aint_mm2:Aint,boltSy_MPa:prop.sy,femaleSy_MPa:SyInt,boltTauUltimate,femaleTauUltimate,evaluationLoad_N:Fcrit,boltUltimateLoad_N:Fu});
+    const threadStripCap=threadStrength.ultimate.stripCapacity_N;
+    const sfThreadStripUltimate=threadStrength.ultimate.stripSafetyFactor;
+    const failureOrderRatio=threadStrength.ultimate.failureOrderRatio;
+    if(Le < 0.75*d) warnings.push({type:"warn", text:"有効ねじ込み長さLeが0.75d未満です。ねじ山せん断とねじ山荷重分布を重点確認してください。"});
+    if(Number.isFinite(nEngaged) && nEngaged < 3) warnings.push({type:"ng", text:`有効かかり山数Le/P=${fmt(nEngaged,2)}山です。第1山への荷重集中が大きく、ねじ山破損のリスクが高い条件です。`});
+
+    const bearingResult=calculateBearing({tighteningLoad_N:FmaxDesign,serviceLoad_N:Fcrit,bearingArea_mm2:Abearing,bearingAllow_MPa:bearingAllow});
+    const bearingLoadTightening_N=bearingResult.tighteningLoad_N;
+    const bearingLoadService_N=bearingResult.serviceLoad_N;
+    const bearingLoadDesign_N=bearingResult.designLoad_N;
+    const pBearingTightening=bearingResult.tighteningPressure_MPa;
+    const pBearingService=bearingResult.servicePressure_MPa;
+    const pBearing=bearingResult.designPressure_MPa;
+    const sfBearing=Number.isFinite(bearingAllow)?bearingResult.safetyFactor:null;
+
+    const slipCapTotal = jointContact.valid&&jointContact.contactState===CONTACT_STATE.CONTACT ? muJRange.min * jointContact.residualClamp_N * boltCount * slipPlanes : 0;
+    const sfSlip = shearTotal > 0 ? slipCapTotal/shearTotal : Infinity;
+    const minBreakTorqueNm = stainlessMinBreakingTorqueNm(prop, d, P, thread.coarse);
+    const sfBreakTorque = Number.isFinite(minBreakTorqueNm) && T > 0 ? minBreakTorqueNm/(T/1000) : Infinity;
+
+    const threadGlobalWorst = sfExtThread <= sfIntThread
+      ? {name:"おねじ山剪断：全山", stress:tauExtThread, limit:tauBoltY, sf:sfExtThread,validity:boltSyValidity}
+      : {name:"めねじ山剪断：全山", stress:tauIntThread, limit:tauIntY, sf:sfIntThread,validity:femaleSyValidity};
+    const threadLocalWorst = sfExtThreadPeak <= sfIntThreadPeak
+      ? {name:"おねじ最大負担山 局所剪断", stress:tauExtThreadPeak, limit:tauBoltY, sf:sfExtThreadPeak,validity:boltSyValidity}
+      : {name:"めねじ最大負担山 局所剪断", stress:tauIntThreadPeak, limit:tauIntY, sf:sfIntThreadPeak,validity:femaleSyValidity};
+    const threadShearWorst = threadLocalWorst.sf <= threadGlobalWorst.sf
+      ? {...threadLocalWorst, mode:"最大負担山局所評価"}
+      : {...threadGlobalWorst, mode:"全山評価"};
+    const boltTempLabel = tempEnabled ? `(T=${fmt(TboltC,0)}℃)` : "";
+    const femaleTempLabel = tempEnabled ? `(T=${fmt(TintC,0)}℃)` : "";
+    const syBasisText = tempEnabled ? `Sy/Rp0.2${boltTempLabel}=${fmt(prop.sy,0)} MPa` : `Sy/Rp0.2=${fmt(prop.sy,0)} MPa`;
+    const proofBasisText = tempEnabled ? `${prop.family === "stainless" ? "Rp0.2" : "Sp"}${boltTempLabel}=${fmt(prop.proof,0)} MPa` : `${prop.family === "stainless" ? "Rp0.2" : "Sp"}=${fmt(prop.proof,0)} MPa`;
+    const tauBoltBasisText = tempEnabled ? `τy≈0.577Sy${boltTempLabel}=${fmt(tauBoltY,3)} MPa` : `τy≈0.577Sy=${fmt(tauBoltY,3)} MPa`;
+    const threadLimitBasisText = threadShearWorst.name.includes("めねじ")
+      ? (tempEnabled ? `τy≈0.577Sy,int${femaleTempLabel}=${fmt(threadShearWorst.limit,3)} MPa` : `τy≈${fmt(threadShearWorst.limit,3)} MPa`)
+      : (tempEnabled ? `τy≈0.577Sy${boltTempLabel}=${fmt(threadShearWorst.limit,3)} MPa` : `τy≈${fmt(threadShearWorst.limit,3)} MPa`);
+    const thermalStatus = !thermalPreload.enabled ? {cls:"neutral", label:"OFF"}
+      : (!thermalPreload.applied ? {cls:"ng", label:"未計算"}
+      : (thermalPreload.thermalContactState !== CONTACT_STATE.CONTACT ? {cls:"ng", label:"分離"}
+      : (Math.abs(thermalPreload.deltaF_N) > 0.2*Math.max(Math.abs(Fnom),1) ? {cls:"warn", label:"注意"} : {cls:"ok", label:"OK"})));
+    const forceRangeText = thermalPreload.applied
+      ? `Fmin,T=${kN(FminRetention)}〜Fmax,T=${kN(FmaxDesign)} kN`
+      : `${kN(Fmin)}〜${kN(Fmax)} kN`;
+
+    const rows = [];
+    rows.push(rowObj("ねじ仕様", `${thread.label} × P${fmt(P,3)} / ${cls}`, "—", {cls:"neutral", label:"情報"}, `${prop.standard}。d=呼び径 ${fmt(d,3)} mm, d₂=有効径 ${fmt(d2,3)} mm, d₃=おねじ谷径 ${fmt(d3,3)} mm, D₁=めねじ内径 ${fmt(D1,3)} mm`));
+    rows.push(rowObj("材料強度代表値", prop.family === "stainless" ? `Rm=${fmt(prop.rm,0)} / Rp0.2=${fmt(prop.sy,0)} MPa` : `Rm=${fmt(prop.rm,0)} / Sy=${fmt(prop.sy,0)} / Sp=${fmt(prop.proof,0)} MPa`, "—", {cls:"neutral", label:"情報"}, `${tempEnabled ? `20℃値 Rm=${fmt(prop.rm20,0)}, Sy/Rp0.2=${fmt(prop.sy20,0)}, proof=${fmt(prop.proof20,0)} MPa → Tbolt=${fmt(TboltC,0)}℃補正後。` : ""}${prop.family === "stainless" ? "Rmは最小引張強さ、Rp0.2は0.2%耐力。ステンレスはRp0.2を耐力/保証相当として評価" : "Rmは最小引張強さ、Syは降伏点、Spは保証荷重応力"}`));
+    rows.push(rowObj("めねじ材", femaleMaterialKey === "manual" ? "手入力" : femaleMaterial.label, `Sy,int=${fmt(SyInt,0)} / Su,int=${fmt(SuInt,0)} MPa`, {cls:"neutral", label:"情報"}, `${tempEnabled ? `20℃値 Sy,int=${fmt(femaleTempState.SyInt20,0)}, Su,int=${fmt(femaleTempState.SuInt20,0)}, 座面許容=${fmt(femaleTempState.bearingAllow20,0)} MPa → Tint=${fmt(TintC,0)}℃補正後。` : ""}${femaleMaterialKey === "manual" ? "めねじ材強度を手入力で評価" : femaleMaterial.note}`));
+    rows.push(rowObj("摩擦係数範囲 μG/μK/μJ", `μG=${frictionRangeText(muGRange)}, μK=${frictionRangeText(muKRange)}, μJ=${frictionRangeText(muJRange)}`, "min/nom/max", {cls:"neutral", label:"情報"}, "μGはねじ面、μKは座面、μJは締結体すべり面。最大軸力はμG,min・μK,min、すべりはμJ,minで評価"));
+    rows.push(rowObj("有効断面積 As", `${fmt(As,4)} mm²`, "—", {cls:"neutral", label:"情報"}, `As=π/4(d−0.938194P)²。Asはねじ部引張応力σの計算面積`));
+    rows.push(rowObj("有効かかり山数 Le/P", `${fmt(nEngaged,3)} 山`, "—", Number.isFinite(nEngaged) && nEngaged >= 5 ? {cls:"ok", label:"情報"} : statusByFs(nEngaged,3), `Le=有効ねじ込み長さ ${fmt(Le,3)} mm, P=ピッチ ${fmt(P,3)} mm`));
+    rows.push(rowObj("締付け軸力 Fnom（代表軸力）", `${kN(Fnom)} kN`, `Knom=${fmt(K,4)}`, statusByUtil(Fnom/FrecMax,boltSyValidity), `Fnomは代表摩擦での推定軸力。K=T/(F·d)、K範囲=${fmt(Kmin,4)}〜${fmt(Kmax,4)}`));
+    if(thermalPreload.enabled) rows.push(rowObj("線膨張差による軸力変動", thermalPreload.applied ? `ΔF=${kN(thermalPreload.deltaF_N)} kN` : "未計算", thermalPreload.applied ? `kb=${fmt(thermalPreload.kb_N_per_mm/1000,3)} / kc=${fmt(thermalPreload.kc_N_per_mm/1000,3)} kN/mm` : "—", thermalStatus, thermalPreload.applied ? `δc−δb=${fmt(thermalPreload.deltaFree_mm,6)} mm。Fnom,T=${kN(thermalPreload.FnomT_N)} kN, Fmax,T=${kN(thermalPreload.FmaxT_N)} kN, Fmin,T=${kN(thermalPreload.FminT_N)} kN。${thermalPreload.boltMaterial.note} / ${thermalPreload.clampMaterial.note}` : "材料プリセットまたは手入力のE・α、長さ、剛性入力を確認してください。"));
+    rows.push(rowObj("設計軸力範囲 Fmin〜Fmax", forceRangeText, `利用率=${pct(utilPreload)}`, statusByUtil(utilPreload,boltSyValidity), thermalPreload.applied ? `線形値と保守包絡値を分離。保持側の物理締結力は0 Nを下限とします。元の範囲は${kN(Fmin)}〜${kN(Fmax)} kN。` : `Fmaxは低摩擦+ばらつき、Fminは高摩擦+ばらつき+低下率。推奨上限${fmt(preloadFactor,2)}×Sy${boltTempLabel}=${kN(FrecMax)} kN`));
+    rows.push(rowObj("トルク配分 Tthread/Tbearing", `ねじ ${fmt(Tthread/1000,3)} N·m / 座面 ${fmt(Tbearing/1000,3)} N·m`, "—", {cls:"neutral", label:"情報"}, `Tthreadはねじ面消費トルク、Tbearingは座面消費トルク。ねじ側${pct(Tthread/T)}、座面側${pct(Tbearing/T)}、DKm=${fmt(Dkm,3)} mm`));
+    rows.push(rowObj(prop.family === "stainless" ? "耐力荷重安全率" : "保証荷重安全率", `Fproof=${kN(Fproof)} kN`, `SF=${fmt(sfProof,3)}`, statusByFs(sfProof,target,boltProofValidity), `${proofBasisText}。最大評価荷重Fcrit=${kN(Fcrit)} kN`));
+    rows.push(rowObj("ねじ部引張降伏/耐力安全率", `σ=${fmt(sigmaService,3)} MPa / Fy=${kN(Fy)} kN`, `SF=${fmt(sfYieldTension,3)}`, statusByFs(sfYieldTension,target,boltSyValidity), `${syBasisText}。σはFcrit/As`));
+    rows.push(rowObj("ねじ破断安全率", `σ=${fmt(sigmaService,3)} MPa / Fu=${kN(Fu)} kN`, `SF=${fmt(sfUltimate,3)}`, statusByFs(sfUltimate,target,boltRmValidity), `Rm${boltTempLabel}=${fmt(prop.rm,0)} MPa。静的引張破断の一次判定`));
+    rows.push(rowObj("ねじり剪断応力", `τ=${fmt(tauTight,3)} MPa`, `SF=${fmt(sfTorsion,3)}`, statusByFs(sfTorsion,target,boltSyValidity), `τは締付け中にねじ部へ発生するねじり剪断応力。Tthread,max=${fmt(TthreadMax/1000,3)} N·m、許容目安${tauBoltBasisText}`));
+    rows.push(rowObj("締付け中の複合降伏", `σvm=${fmt(vmTight,3)} MPa`, `SF=${fmt(sfVmTight,3)}`, statusByFs(sfVmTight,target,boltSyValidity), `σvmはミーゼス相当応力。Fmaxと低摩擦側ねじ部トルクで評価。τ=${fmt(tauTight,3)} MPa`));
+    if(Number.isFinite(minBreakTorqueNm)) rows.push(rowObj("ステンレス最小破壊トルク参考", `MB,min=${fmt(minBreakTorqueNm,3)} N·m`, `SF=${fmt(sfBreakTorque,3)}`, statusByFs(sfBreakTorque,target,combineValidity(standardApplicability.validity,VALIDITY.REFERENCE)), "JIS B 1054-1系のオーステナイト小径表を参考表示。設計許容トルクではなく追加の異常検知用"));
+    rows.push(rowObj("おねじ山せん断降伏：全山", `τ=${fmt(tauExtThread,3)} MPa / Aext=${fmt(Aext,3)} mm²`, `SF=${fmt(sfExtThread,3)}`, statusByFs(sfExtThread,target,boltSyValidity), `全山の初期せん断降伏。Aextはおねじ山せん断面積。`));
+    rows.push(rowObj("めねじ山せん断降伏：全山", `τ=${fmt(tauIntThread,3)} MPa / Aint=${fmt(Aint,3)} mm²`, `SF=${fmt(sfIntThread,3)}`, statusByFs(sfIntThread,target,femaleSyValidity), `全山の初期せん断降伏。Sy,int${femaleTempLabel}=${fmt(SyInt,0)} MPa`));
+    rows.push(rowObj("おねじ最大負担山 局所せん断", `τ=${fmt(tauExtThreadPeak,3)} MPa / A山=${fmt(AextPerThread,3)} mm²`, `SF=${fmt(sfExtThreadPeak,3)}`, statusByFs(sfExtThreadPeak,target,boltSyValidity), `第1山r₁=${pct(q1)}、最大分担率rmax=${pct(qPeak)}。局所一次降伏チェック`));
+    rows.push(rowObj("めねじ最大負担山 局所せん断", `τ=${fmt(tauIntThreadPeak,3)} MPa / A山=${fmt(AintPerThread,3)} mm²`, `SF=${fmt(sfIntThreadPeak,3)}`, statusByFs(sfIntThreadPeak,target,femaleSyValidity), `第1山r₁=${pct(q1)}、最大分担率rmax=${pct(qPeak)}。軟質めねじ材では重要`));
+    rows.push(rowObj("全山ねじ山 終局ストリッピング", Number.isFinite(threadStripCap)?`Fu,strip=${kN(threadStripCap)} kN`:`Fu,strip=—`, Number.isFinite(sfThreadStripUltimate)?`SF=${fmt(sfThreadStripUltimate,3)}`:"—", statusByFs(sfThreadStripUltimate,target,threadStrength.ultimate.validity), `τu,bolt=${fmt(boltTauUltimate.value_MPa,3)} MPa、τu,int=${fmt(femaleTauUltimate.value_MPa,3)} MPa。降伏評価と分離した終局評価`));
+    rows.push(rowObj("破損順序指標", Number.isFinite(failureOrderRatio)?`Fstrip,u / Fbolt,u=${fmt(failureOrderRatio,3)}`:"—", "基準 1.0", statusByFs(failureOrderRatio,1.0,threadStrength.ultimate.validity), "1未満では全山ストリッピングがボルト引張破断より先行しやすい"));
+    rows.push(rowObj("座面陥没/面圧", `判定値=${fmt(pBearing,3)} MPa`, `SF=${fmt(sfBearing,3)}`, statusByFs(sfBearing,target,bearingValidity), `締付け時=${fmt(pBearingTightening,3)} MPa、使用中=${fmt(pBearingService,3)} MPaの大きい方。Ab=${fmt(Abearing,3)} mm²`));
+    const contactLabel=jointContact.contactState===CONTACT_STATE.CONTACT?"接触中":(jointContact.contactState===CONTACT_STATE.LIMIT?"分離限界":"分離");
+    rows.push(rowObj("締結面接触状態", axialPer>0 ? `${contactLabel} / Fsep=${kN(Fsep)} kN/本` : `${contactLabel} / 外部軸力なし`, axialPer>0 ? `SF=${fmt(sepFs,3)}` : "—", axialPer>0 ? statusByFs(sepFs,1.0) : {cls:"neutral", label:"情報"}, `外力前=${kN(FminRetention)} kN、外力低下=${kN(jointContact.clampLossByAxialLoad_N)} kN、残留=${kN(jointContact.residualClamp_N)} kN/本`));
+    rows.push(rowObj("すべり安全率", shearTotal>0 ? `Fslip=${kN(slipCapTotal)} kN 合計` : "せん断荷重なし", shearTotal>0 ? `SF=${fmt(sfSlip,3)}` : "—", shearTotal>0 ? (separated?{cls:"ng",label:"NG"}:statusByFs(sfSlip,target,muJRange.valid?VALIDITY.VALID:VALIDITY.NOT_EVALUABLE)) : {cls:"neutral", label:"情報"}, separated?"締結面が分離しているため、摩擦保持によるすべり耐力は0として評価しています。":`Fslip=μJ,min×外部軸力作用後の残留締結力×本数×すべり面数。残留=${kN(jointContact.residualClamp_N)} kN/本`));
+    rows.push(rowObj("直接せん断安全率", shearPer>0 ? `τ=${fmt(tauShear,3)} MPa` : "せん断荷重なし", shearPer>0 ? `SF=${fmt(sfDirectShear,3)}` : "—", shearPer>0 ? statusByFs(sfDirectShear,target,boltSyValidity) : {cls:"neutral", label:"情報"}, `τは直接せん断応力。断面=${$("shearPlane").value === "shank" ? "軸部" : "ねじ部谷径"}, 荷重=${kN(shearPer)} kN/本`));
+    rows.push(rowObj("使用中の引張+せん断複合", (shearPer>0||axialPer>0) ? `σvm=${fmt(vmService,3)} MPa` : "外力なし", (shearPer>0||axialPer>0) ? `SF=${fmt(sfServiceVm,3)}` : "—", (shearPer>0||axialPer>0) ? statusByFs(sfServiceVm,target,boltSyValidity) : {cls:"neutral", label:"情報"}, `σvmは使用中のミーゼス相当応力。最大締付け軸力+外力分担を用いた簡易評価`));
+
+    $("resultTable").querySelector("tbody").innerHTML = rows.map(renderRow).join("");
+
+    const makeEvaluation=(id,category,label,demand,capacity,ratio,ratioType,evalTarget,validity,statusResult,reasonCodes=[],sourceIds=[])=>({id,category,label,demand,capacity,ratio,ratioType,target:evalTarget,validity,status:statusResult.status,includedInOverall:true,sourceIds:sourceIds.filter(Boolean),reasonCodes:reasonCodes.filter(Boolean)});
+    const standardStatus=standardApplicability.validity===VALIDITY.VALID?{status:EVAL_STATUS.PASS,cls:"ok",label:"OK"}:{status:EVAL_STATUS.INDETERMINATE,cls:"neutral",label:"判定不能"};
+    const pitchStatus=pitchSelection.valid&&P>0&&P<d?{status:EVAL_STATUS.PASS,cls:"ok",label:"OK"}:{status:EVAL_STATUS.INDETERMINATE,cls:"neutral",label:"判定不能"};
+    const frictionInputsValid=muGRange.valid&&muKRange.valid&&muJRange.valid;
+    const frictionInputStatus=frictionInputsValid?{status:EVAL_STATUS.PASS,cls:"ok",label:"OK"}:{status:EVAL_STATUS.INDETERMINATE,cls:"neutral",label:"判定不能"};
+    const contactStatus=axialPer<=0?{status:EVAL_STATUS.INFO,cls:"neutral",label:"情報"}:(separated?{status:EVAL_STATUS.FAIL,cls:"ng",label:"NG"}:statusByFs(sepFs,1,VALIDITY.VALID));
+    const slipStatus=shearTotal<=0?{status:EVAL_STATUS.INFO,cls:"neutral",label:"情報"}:(separated?{status:EVAL_STATUS.FAIL,cls:"ng",label:"NG"}:statusByFs(sfSlip,target,muJRange.valid?VALIDITY.VALID:VALIDITY.NOT_EVALUABLE));
+    const thermalEvalStatus=!thermalPreload.enabled?{status:EVAL_STATUS.INFO,cls:"neutral",label:"情報"}:(!thermalPreload.applied?{status:EVAL_STATUS.INDETERMINATE,cls:"neutral",label:"判定不能"}:(thermalPreload.thermalContactState===CONTACT_STATE.CONTACT?{status:EVAL_STATUS.PASS,cls:"ok",label:"OK"}:{status:EVAL_STATUS.FAIL,cls:"ng",label:"NG"}));
+    const evaluations=[
+      makeEvaluation("input.pitch","input","ピッチ入力",P,d,null,"input",null,pitchSelection.valid?VALIDITY.VALID:VALIDITY.NOT_EVALUABLE,pitchStatus,[pitchSelection.reasonCode],[]),
+      makeEvaluation("input.friction","input","摩擦係数入力",null,null,null,"input",null,frictionInputsValid?VALIDITY.VALID:VALIDITY.NOT_EVALUABLE,frictionInputStatus,[muGRange.reasonCode,muKRange.reasonCode,muJRange.reasonCode],[]),
+      makeEvaluation("standard.applicability","standard","規格適用性",d,null,null,"applicability",null,standardApplicability.validity,standardStatus,[standardApplicability.reasonCode],[`property.${cls}.room.v1`]),
+      makeEvaluation("bolt.preload","bolt","締付け軸力上限",FmaxDesign,FrecMax,utilPreload,"utilization",1,boltSyValidity,statusByUtil(utilPreload,boltSyValidity),boltTempState.reasonCodes,[boltTempState.sourceId]),
+      makeEvaluation("bolt.proof","bolt","保証荷重/耐力",Fcrit,Fproof,sfProof,"safety_factor",target,boltProofValidity,statusByFs(sfProof,target,boltProofValidity),boltTempState.reasonCodes,[boltTempState.sourceId]),
+      makeEvaluation("bolt.yield","bolt","ねじ部引張降伏",Fcrit,Fy,sfYieldTension,"safety_factor",target,boltSyValidity,statusByFs(sfYieldTension,target,boltSyValidity),boltTempState.reasonCodes,[boltTempState.sourceId]),
+      makeEvaluation("bolt.ultimate","bolt","ねじ引張破断",Fcrit,Fu,sfUltimate,"safety_factor",target,boltRmValidity,statusByFs(sfUltimate,target,boltRmValidity),boltTempState.reasonCodes,[boltTempState.sourceId]),
+      makeEvaluation("bolt.tightening_vm","bolt","締付け中複合降伏",vmTight,prop.sy,sfVmTight,"safety_factor",target,boltSyValidity,statusByFs(sfVmTight,target,boltSyValidity),boltTempState.reasonCodes,[boltTempState.sourceId]),
+      makeEvaluation("thread.external_yield","thread","おねじ山せん断降伏",Fcrit,capExtThreadY,sfExtThread,"safety_factor",target,boltSyValidity,statusByFs(sfExtThread,target,boltSyValidity),boltTempState.reasonCodes,[boltTempState.sourceId]),
+      makeEvaluation("thread.internal_yield","thread","めねじ山せん断降伏",Fcrit,capIntThreadY,sfIntThread,"safety_factor",target,femaleSyValidity,statusByFs(sfIntThread,target,femaleSyValidity),femaleTempState.reasonCodes,[femaleTempState.sourceId]),
+      makeEvaluation("thread.strip_ultimate","thread","全山終局ストリッピング",Fcrit,threadStripCap,sfThreadStripUltimate,"safety_factor",target,threadStrength.ultimate.validity,statusByFs(sfThreadStripUltimate,target,threadStrength.ultimate.validity),[],[boltTauUltimate.sourceId,femaleTauUltimate.sourceId]),
+      makeEvaluation("bearing.pressure","bearing","座面面圧",pBearing,bearingAllow,sfBearing,"safety_factor",target,bearingValidity,statusByFs(sfBearing,target,bearingValidity),femaleTempState.reasonCodes,[femaleTempState.sourceId]),
+      makeEvaluation("joint.separation","joint","締結面分離",axialPer,Fsep,sepFs,"safety_factor",1,VALIDITY.VALID,contactStatus,separated?[jointContact.contactState===CONTACT_STATE.LIMIT?"JOINT_SEPARATION_LIMIT":"JOINT_SEPARATED"]:[],[]),
+      makeEvaluation("joint.slip","joint","すべり",shearTotal,slipCapTotal,sfSlip,"safety_factor",target,muJRange.valid?VALIDITY.VALID:VALIDITY.NOT_EVALUABLE,slipStatus,separated?["JOINT_SEPARATED"]:(muJRange.reasonCode?[muJRange.reasonCode]:[]),[]),
+      makeEvaluation("thermal.clamp_retention","thermal","熱締結力保持",FminRetention,0,null,"state",null,VALIDITY.VALID,thermalEvalStatus,thermalPreload.thermalContactState!==CONTACT_STATE.CONTACT?["THERMAL_JOINT_SEPARATED"]:[],[])
+    ];
+    if(shearPer>0) evaluations.push(makeEvaluation("bolt.direct_shear","bolt","直接せん断",tauShear,VON_MISES_SHEAR_RATIO*prop.sy,sfDirectShear,"safety_factor",target,boltSyValidity,statusByFs(sfDirectShear,target,boltSyValidity),boltTempState.reasonCodes,[boltTempState.sourceId]));
+    if(shearPer>0||axialPer>0) evaluations.push(makeEvaluation("bolt.service_vm","bolt","使用中複合応力",vmService,prop.sy,sfServiceVm,"safety_factor",target,boltSyValidity,statusByFs(sfServiceVm,target,boltSyValidity),boltTempState.reasonCodes,[boltTempState.sourceId]));
+    evaluations.forEach(e=>{if(e.status===EVAL_STATUS.INFO)e.includedInOverall=false;});
+    const overallStatus=aggregateOverallStatus(evaluations);
+    const governing=evaluations.find(e=>e.includedInOverall&&e.status===overallStatus)||evaluations.find(e=>e.includedInOverall);
+    const validSafetyFactors=evaluations.filter(e=>e.includedInOverall&&e.validity===VALIDITY.VALID&&e.ratioType==="safety_factor"&&Number.isFinite(e.ratio));
+    const minimumValidEvaluation=validSafetyFactors.sort((a,b)=>a.ratio-b.ratio)[0]||null;
+    const minFs=minimumValidEvaluation?minimumValidEvaluation.ratio:NaN;
+    const utilStatus = statusByUtil(utilPreload,boltSyValidity);
+    const tensileStatus = statusByFs(sfYieldTension,target,boltSyValidity);
+    const torsionStatus = statusByFs(sfTorsion,target,boltSyValidity);
+    const vmStatus = statusByFs(sfVmTight,target,boltSyValidity);
+    const threadShearStatus = statusByFs(threadShearWorst.sf,target,threadShearWorst.validity);
+    const bearingStatus = statusByFs(sfBearing,target,bearingValidity);
+
+    const summaryRows = [];
+    summaryRows.push(summaryObj("軸力 F", thermalPreload.applied ? `Fnom,T=${kN(FnomEval)} kN, Fmax,T=${kN(FmaxDesign)} kN, Fmin,T=${kN(FminRetention)} kN` : `Fnom=${kN(Fnom)} kN, Fmax=${kN(Fmax)} kN, Fmin=${kN(Fmin)} kN`, `推奨上限 ${fmt(preloadFactor,2)}×Sy/Rp0.2${boltTempLabel}=${kN(FrecMax)} kN`, `利用率=${pct(utilPreload)}`, utilStatus, thermalPreload.applied ? `Fはトルク・摩擦係数からの推定軸力に熱膨張差ΔF=${kN(thermalPreload.deltaF_N)} kNを反映。元のFmax=${kN(Fmax)} kN。` : "Fはトルク・摩擦係数から推定した軸力。熱膨張差による軸力変化は未反映。"));
+    if(thermalPreload.enabled) summaryRows.push(summaryObj("熱膨張軸力 ΔF", thermalPreload.applied ? `ΔF=${kN(thermalPreload.deltaF_N)} kN` : "未計算", thermalPreload.applied ? `δc−δb=${fmt(thermalPreload.deltaFree_mm,6)} mm` : "E・α・長さ/剛性を確認", thermalPreload.applied ? `keq=${fmt(thermalPreload.keq_N_per_mm/1000,3)} kN/mm` : "—", thermalStatus, thermalPreload.applied ? `ボルト: E=${fmt(thermalPreload.boltMaterial.E_MPa,0)} MPa, α=${fmt(thermalPreload.boltMaterial.alpha_perK*1e6,3)}×10⁻⁶/K。締結体/被締結材: E=${fmt(thermalPreload.clampMaterial.E_MPa,0)} MPa, α=${fmt(thermalPreload.clampMaterial.alpha_perK*1e6,3)}×10⁻⁶/K。` : "手入力材料ではEとαを指定してください。"));
+    summaryRows.push(summaryObj("ねじ部引っ張り応力 σ", `σ=${fmt(sigmaService,3)} MPa`, syBasisText, `SF=${fmt(sfYieldTension,3)}`, tensileStatus, "σはねじ有効断面積Asに作用する引張応力。σ=Fcrit/As"));
+    summaryRows.push(summaryObj("ねじり剪断応力 τ", `τ=${fmt(tauTight,3)} MPa`, tauBoltBasisText, `SF=${fmt(sfTorsion,3)}`, torsionStatus, "τは締付け中のねじ部トルクTthread,maxによる剪断応力。τ=16Tthread,max/(πd3^3)"));
+    summaryRows.push(summaryObj("ミーゼス応力 σvm", `σvm=${fmt(vmTight,3)} MPa`, syBasisText, `SF=${fmt(sfVmTight,3)}`, vmStatus, "σvmは締付け中の引張応力σとねじり剪断応力τを合成した相当応力。σvm=√(σ²+3τ²)"));
+    summaryRows.push(summaryObj("ねじ山剪断応力 τthread", `${threadShearWorst.name}, τ=${fmt(threadShearWorst.stress,3)} MPa`, threadLimitBasisText, `SF=${fmt(threadShearWorst.sf,3)}`, threadShearStatus, `${threadShearWorst.mode}で最も厳しい側を表示。ねじ山分担率を考慮`));
+    summaryRows.push(summaryObj("座面応力/面圧 p", `p=${fmt(pBearing,3)} MPa`, `許容面圧${femaleTempLabel}=${fmt(bearingAllow,0)} MPa`, `SF=${fmt(sfBearing,3)}`, bearingStatus, `p=Fmax,eff/Ab。Ab=${fmt(Abearing,3)} mm²、評価軸力=${kN(FmaxDesign)} kNで座面陥没を評価`));
+    summaryRows.unshift(summaryObj("規格適用性", `${cls} / M${d}`, `${standardApplicability.diameterMin_mm}〜${standardApplicability.diameterMax_mm} mm`, "—", standardStatus, standardApplicability.validity===VALIDITY.VALID?"登録規格値の径適用範囲内":"規格強度値に依存する評価は判定不能"));
+    if(axialPer>0) summaryRows.push(summaryObj("締結面分離", contactLabel, `Fsep=${kN(Fsep)} kN/本`, `SF=${fmt(sepFs,3)}`, contactStatus, `外部軸力作用後の残留締結力=${kN(jointContact.residualClamp_N)} kN/本`));
+    if(shearTotal>0){
+      summaryRows.push(summaryObj("すべり", `Fslip=${kN(slipCapTotal)} kN`, `せん断荷重=${kN(shearTotal)} kN`, `SF=${fmt(sfSlip,3)}`, slipStatus, "外部軸力作用後の残留締結力とμJ,minを使用"));
+      summaryRows.push(summaryObj("直接せん断", `τ=${fmt(tauShear,3)} MPa`, "ボルト材せん断降伏", `SF=${fmt(sfDirectShear,3)}`, statusByFs(sfDirectShear,target,boltSyValidity), "摩擦保持とは別にボルト断面を評価"));
+    }
+    if(thermalPreload.enabled) summaryRows.push(summaryObj("熱締結力保持", thermalPreload.thermalContactState===CONTACT_STATE.CONTACT?"接触中":(thermalPreload.thermalContactState===CONTACT_STATE.LIMIT?"分離限界":"分離"), `FminClamp=${kN(thermalPreload.FminClamp_N)} kN`, "—", thermalEvalStatus, "負の線形締結力を物理容量へ使用しません"));
+
+    const summary = [
+      `<div class="kpi"><div class="name">軸力 F</div><div class="value">${kN(FnomEval)} kN</div><div class="sub">${badge(utilStatus.cls, utilStatus.label)} Fmax ${kN(FmaxDesign)} / Fmin ${kN(FminRetention)} kN</div></div>`,
+      `<div class="kpi"><div class="name">ねじ部引っ張り応力 σ</div><div class="value">${fmt(sigmaService,1)} MPa</div><div class="sub">${badge(tensileStatus.cls, tensileStatus.label)} SF=${fmt(sfYieldTension,3)}</div></div>`,
+      `<div class="kpi"><div class="name">ねじり剪断応力 τ</div><div class="value">${fmt(tauTight,1)} MPa</div><div class="sub">${badge(torsionStatus.cls, torsionStatus.label)} SF=${fmt(sfTorsion,3)}</div></div>`,
+      `<div class="kpi"><div class="name">ミーゼス応力 σvm</div><div class="value">${fmt(vmTight,1)} MPa</div><div class="sub">${badge(vmStatus.cls, vmStatus.label)} SF=${fmt(sfVmTight,3)}</div></div>`,
+      `<div class="kpi"><div class="name">ねじ山剪断応力 τthread</div><div class="value">${fmt(threadShearWorst.stress,1)} MPa</div><div class="sub">${badge(threadShearStatus.cls, threadShearStatus.label)} SF=${fmt(threadShearWorst.sf,3)}</div></div>`,
+      `<div class="kpi"><div class="name">座面応力/面圧 p</div><div class="value">${fmt(pBearing,1)} MPa</div><div class="sub">${badge(bearingStatus.cls, bearingStatus.label)} SF=${fmt(sfBearing,3)}</div></div>`
+    ];
+    if(thermalPreload.enabled) summary.splice(1, 0, `<div class="kpi"><div class="name">熱膨張軸力 ΔF</div><div class="value">${thermalPreload.applied ? kN(thermalPreload.deltaF_N) : "—"} kN</div><div class="sub">${badge(thermalStatus.cls, thermalStatus.label)} ${thermalPreload.applied ? `δ=${fmt(thermalPreload.deltaFree_mm,4)} mm` : "E・α・剛性を確認"}</div></div>`);
+    const overallLabel={pass:"OK",warn:"注意",fail:"NG",indeterminate:"判定不能"}[overallStatus]||"判定不能";
+    const overallClass={pass:"ok",warn:"warn",fail:"ng",indeterminate:"neutral"}[overallStatus]||"neutral";
+    const governingSame=evaluations.filter(e=>e.includedInOverall&&e.status===overallStatus);
+    $("overallBanner").innerHTML=`<div class="overall-banner ${overallClass}"><div><div class="overall-title">総合判定：${overallLabel}</div><div class="overall-detail">支配項目：${governingSame.map(e=>e.label).join("、")||"—"}</div></div><div class="overall-count">NG ${evaluations.filter(e=>e.status===EVAL_STATUS.FAIL).length}<br>判定不能 ${evaluations.filter(e=>e.status===EVAL_STATUS.INDETERMINATE).length}</div></div>`;
+    $("summaryCards").innerHTML = summary.join("");
+    $("standardLabel").textContent = `${prop.standard} / ${thread.label}×P${fmt(P,3)}`;
+    renderSummaryFocus(summaryRows);
+
+    $("derivedMini").innerHTML = [
+      mini("有効径 d₂", `${fmt(d2,3)} mm`),
+      mini("谷径 d₃", `${fmt(d3,3)} mm`),
+      mini("有効断面積 As", `${fmt(As,3)} mm²`),
+      mini("有効かかり山数 Le/P", `${fmt(nEngaged,3)} 山`),
+      mini("座面等価径 DKm", `${fmt(Dkm,3)} mm`),
+      mini("摩擦係数 μG", frictionRangeText(muGRange)),
+      mini("摩擦係数 μK", frictionRangeText(muKRange)),
+      mini("摩擦係数 μJ", frictionRangeText(muJRange)),
+      mini("ボルト温度 Tbolt", `${fmt(TboltC,1)} °C`),
+      mini("めねじ材温度 Tint", `${fmt(TintC,1)} °C`),
+      mini("kSy,bolt", `${fmt(boltTempState.kSy,3)} (${boltTempState.source})`),
+      mini("kSy,int", `${fmt(femaleTempState.kSy,3)} (${femaleTempState.source})`),
+      mini("kbearing", fmt(femaleTempState.kBearing,3)),
+      mini("温度補正ソース", `bolt:${boltTempState.source} / int:${femaleTempState.source}`),
+      mini("めねじ材", femaleMaterialKey === "manual" ? "手入力" : femaleMaterial.label.split(" ")[0]),
+      mini("第1山分担率 r₁", pct(q1)),
+      mini("最大山分担率 rmax", pct(qPeak)),
+      mini("代表軸応力 σnom", `${fmt(sigmaNom,3)} MPa`),
+      mini("最大軸応力 σmax", `${fmt(sigmaMax,3)} MPa`)
+    ].concat(thermalPreload.enabled ? [
+      mini("熱膨張軸力 ΔF", thermalPreload.applied ? `${kN(thermalPreload.deltaF_N)} kN` : "未計算"),
+      mini("Fmax,T", `${kN(FmaxDesign)} kN`),
+      mini("Fmin,T", `${kN(FminRetention)} kN`)
+    ] : []).join("");
+
+    const extra = [];
+    if(utilPreload > 1) extra.push({type:"ng", text:`設計最大軸力Fmax,effが${fmt(preloadFactor,2)}×降伏/耐力荷重を超えています。締付けトルク、摩擦係数範囲、強度区分、呼び径、熱膨張条件を見直してください。`});
+    if(sfVmTight < target) extra.push({type:"ng", text:"締付け中の引張+ねじり複合応力σvmの安全率が要求値を下回っています。"});
+    if(sfIntThread < target || sfExtThread < target) extra.push({type:"ng", text:"全山ねじ山せん断安全率が要求値を下回っています。有効ねじ込み長さLe、めねじ材、呼び径を見直してください。"});
+    if(sfIntThreadPeak < target || sfExtThreadPeak < target) extra.push({type:"warn", text:"最大負担山の局所せん断安全率が要求値を下回っています。荷重分担、材料の塑性再配分、ナット高さ、ねじ精度を確認してください。"});
+    if(sfBearing < target) extra.push({type:"ng", text:"座面面圧pの安全率が要求値を下回っています。座面外径拡大、座金追加、被締結材の面圧許容値を確認してください。"});
+    if(shearTotal>0 && sfSlip < target) extra.push({type:"ng",code:"SLIP_SAFETY_FACTOR_BELOW_TARGET", text:"すべり安全率が要求値を下回っています。軸力管理、外部軸力、摩擦面条件を見直してください。"});
+    if(Number.isFinite(failureOrderRatio) && failureOrderRatio < 1) extra.push({type:"warn",code:"THREAD_STRIPPING_PRECEDES_BOLT_FRACTURE", text:"ボルト引張破断より全山ねじ山ストリッピングが先行しやすい設計です。めねじ材強度または有効ねじ込み長さLeを見直してください。"});
+    if(Number.isFinite(minBreakTorqueNm) && sfBreakTorque < target) extra.push({type:"warn", text:"入力トルクがステンレス小径ボルトの最小破壊トルク参考値に近い、または超過しています。締付けトルク、潤滑、軸力管理方法を見直してください。"});
+    if(warnings.length === 0 && extra.length === 0) extra.push({type:"ok", text:"入力範囲内で主要な静的チェックは要求安全率を満たしています。疲労・熱・偏心荷重などは別途評価してください。"});
+
+    const allWarnings = warnings.concat(extra);
+    $("warnings").innerHTML = allWarnings.map(w => `<div class="warning-item ${w.type === "ng" ? "ng" : (w.type === "ok" ? "ok" : "")}">${w.text}</div>`).join("");
+
+    window.__lastCalc = {
+      schemaVersion:SCHEMA_VERSION,appVersion:APP_VERSION,calculationModelVersion:CALCULATION_MODEL_VERSION,datasetVersion:DATASET_VERSION,
+      generatedAt: new Date().toISOString(), thread: thread.label, d_mm:d, pitch_mm:P, propertyClass:cls, standard:prop.standard,
+      inputs:{torque_Nm:T/1000,thread:thread.label,propertyClass:cls,pitchSelection,boltCount,axialLoadTotal_N:axialTotal,shearLoadTotal_N:shearTotal,targetSafetyFactor:target,jointConstantC:C,slipPlanes,temperature:{enabled:tempEnabled,bolt_C:TboltC,female_C:TintC,source:temperatureSource},threadUltimate:{method:ultimateMethod,source:ultimateSource}},
+      material:{family:prop.family, tensileStrength_Rm_MPa:prop.rm, yieldOrProof_MPa:prop.sy, proofStressUsed_MPa:prop.proof, tensileStrength20_Rm_MPa:prop.rm20, yieldOrProof20_MPa:prop.sy20, proofStress20_MPa:prop.proof20, E20_MPa:prop.E20_MPa ?? null, alpha20_perK:prop.alpha20_perK ?? null, thermalSource:prop.thermalSource || ""},
+      femaleMaterial:{presetKey:femaleMaterialKey, label:femaleMaterial ? femaleMaterial.label : "", category:femaleMaterial ? femaleMaterial.category : "", SyInt_MPa:SyInt, SuInt_MPa:SuInt, bearingAllow_MPa:bearingAllow, SyInt20_MPa:SyInt20, SuInt20_MPa:SuInt20, bearingAllow20_MPa:bearingAllow20, E20_MPa:femaleMaterial && femaleMaterial.E20_MPa ? femaleMaterial.E20_MPa : null, alpha20_perK:femaleMaterial && femaleMaterial.alpha20_perK ? femaleMaterial.alpha20_perK : null, thermalSource:femaleMaterial && femaleMaterial.thermalSource ? femaleMaterial.thermalSource : "", note:femaleMaterial ? femaleMaterial.note : ""},
+      temperature:{
+        enabled:tempEnabled,
+        boltTempC:TboltC,
+        femaleTempC:TintC,
+        linked:linkedTemps,
+        bolt:{
+          source:boltTempState.source, sourceId:boltTempState.sourceId, table:boltTempState.table, applied:boltTempState.applied, validity:boltTempState.validity, reasonCodes:boltTempState.reasonCodes, range_C:boltTempState.range,
+          kSy:boltTempState.kSy, kRm:boltTempState.kRm, kProof:boltTempState.kProof,
+          sy20_MPa:prop.sy20, syT_MPa:prop.syT, rm20_MPa:prop.rm20, rmT_MPa:prop.rmT, proof20_MPa:prop.proof20, proofT_MPa:prop.proofT
+        },
+        female:{
+          source:femaleTempState.source, sourceId:femaleTempState.sourceId, table:femaleTempState.table, applied:femaleTempState.applied, validity:femaleTempState.validity, reasonCodes:femaleTempState.reasonCodes, range_C:femaleTempState.range,
+          kSy:femaleTempState.kSy, kSu:femaleTempState.kSu, kBearing:femaleTempState.kBearing, kE:femaleTempState.kE,
+          Sy20_MPa:femaleTempState.SyInt20, SyT_MPa:femaleTempState.SyInt,
+          Su20_MPa:femaleTempState.SuInt20, SuT_MPa:femaleTempState.SuInt,
+          bearingAllow20_MPa:femaleTempState.bearingAllow20, bearingAllowT_MPa:femaleTempState.bearingAllow
+        },
+        warnings:warnings.map(x => x.text).filter(x => /温度|Tbolt|Tint|kbolt|kint|A6061|PEEK|PBI|補正/.test(x)),
+        review:tempReview.cards
+      },
+      torque_Nm:T/1000,
+      friction:{muG_thread:muGRange, muK_bearing:muKRange, muJ_joint:muJRange},
+      geometry:{bearingOuter_Do_mm:Do, holeDia_dh_mm:dh, Dkm_mm:Dkm, As_mm2:As, d2_mm:d2, d3_mm:d3, D1_mm:D1},
+      thermalPreload:{
+        enabled:thermalPreload.enabled,
+        applied:thermalPreload.applied,
+        mode:thermalPreload.mode,
+        TrefC:thermalPreload.TrefC ?? null,
+        deltaF_N:thermalPreload.deltaF_N,
+        deltaFree_mm:thermalPreload.deltaFree_mm,
+        deltaBolt_mm:thermalPreload.deltaBolt_mm,
+        deltaClamp_mm:thermalPreload.deltaClamp_mm,
+        FnomT_N:thermalPreload.FnomT_N,
+        FmaxT_N:thermalPreload.FmaxT_N,
+        FminT_N:thermalPreload.FminT_N,
+        linear:thermalPreload.linear,
+        envelopes:thermalPreload.envelopes,
+        FminClamp_N:thermalPreload.FminClamp_N,
+        contactState:thermalPreload.thermalContactState,
+        FmaxDesign_N:FmaxDesign,
+        FminRetention_N:FminRetention,
+        LbEff_mm:thermalPreload.LbEff_mm ?? null,
+        LcEff_mm:thermalPreload.LcEff_mm ?? null,
+        AcEff_mm2:thermalPreload.AcEff_mm2 ?? null,
+        AbEff_mm2:thermalPreload.AbEff_mm2 ?? null,
+        kb_N_per_mm:thermalPreload.kb_N_per_mm,
+        kc_N_per_mm:thermalPreload.kc_N_per_mm,
+        keq_N_per_mm:thermalPreload.keq_N_per_mm,
+        boltMaterial:thermalPreload.boltMaterial,
+        clampMaterial:thermalPreload.clampMaterial
+      },
+      jointContact:{state:jointContact.contactState,baseClampPerBolt_N:FminRetention,axialLoadPerBolt_N:axialPer,clampLossByAxialLoad_N:jointContact.clampLossByAxialLoad_N,residualClampRaw_N:jointContact.residualClampRaw_N,residualClamp_N:jointContact.residualClamp_N,separationLoadPerBolt_N:jointContact.separationLoadPerBolt_N},
+      preload:{Fnom_N:Fnom, Fmax_N:Fmax, Fmin_N:Fmin, Fnom_effective_N:FnomEval, Fmax_effective_N:FmaxDesign, Fmin_effective_N:FminRetention, F_at_muMin_N:FmuMin, F_at_muMax_N:FmuMax, scatterPct:scatter*100, relaxationPct:relax*100, torqueCoefficient_K_nom:K, torqueCoefficient_K_min:Kmin, torqueCoefficient_K_max:Kmax},
+      strengths:{proofOrRp02Load_N:Fproof, yieldLoad_N:Fy, ultimateLoad_N:Fu, recommendedMaxPreload_N:FrecMax, evaluationLoad_Fcrit_N:Fcrit},
+      capacities:{threadYield:{external_N:capExtThreadY,internal_N:capIntThreadY},threadUltimate:threadStrength.ultimate,bearing:{allow_MPa:bearingAllow,tightening_MPa:pBearingTightening,service_MPa:pBearingService,design_MPa:pBearing},slipTotal_N:slipCapTotal},
+      materialStates:{bolt:{Sy_MPa:prop.sy,Rm_MPa:prop.rm,proof_MPa:prop.proof,validity:boltTempState.validity,sourceId:boltTempState.sourceId},female:{Sy_MPa:SyInt,Su_MPa:SuInt,bearingAllow_MPa:bearingAllow,validity:femaleTempState.validity,sourceId:femaleTempState.sourceId},standardApplicability},
+      stresses:{sigmaNom_MPa:sigmaNom, sigmaMax_MPa:sigmaMax, sigmaService_MPa:sigmaService, sigmaTight_MPa:sigmaTight, tauTight_MPa:tauTight, vonMisesTight_MPa:vmTight, tauExtThread_MPa:tauExtThread, tauIntThread_MPa:tauIntThread, tauExtThreadPeak_MPa:tauExtThreadPeak, tauIntThreadPeak_MPa:tauIntThreadPeak, bearingPressureTightening_MPa:pBearingTightening,bearingPressureService_MPa:pBearingService,bearingPressureDesign_MPa:pBearing, directShearTau_MPa:tauShear, serviceVonMises_MPa:vmService},
+      engagement:{Le_mm:Le, effectiveThreads:nEngaged, threadLoadModel:$("threadLoadModel").value, firstThreadShare:q1, peakThreadShare:qPeak, displayedShares:dist.shares},
+      stainlessMinBreakingTorque_Nm:Number.isFinite(minBreakTorqueNm) ? minBreakTorqueNm : null,
+      safetyFactors:{proofOrRp02:sfProof, yieldTension:sfYieldTension, ultimate:sfUltimate, torsionalShear:sfTorsion, tighteningVonMises:sfVmTight, externalThreadShearTotal:sfExtThread, internalThreadShearTotal:sfIntThread, externalThreadPeakLocal:sfExtThreadPeak, internalThreadPeakLocal:sfIntThreadPeak,threadStripUltimate:sfThreadStripUltimate,failureOrderRatio, bearing:sfBearing, separation:sepFs, slip:sfSlip, directShear:sfDirectShear, serviceVonMises:sfServiceVm, minimumValidSafetyFactor:minFs,minimumValidSafetyFactorEvaluationId:minimumValidEvaluation?minimumValidEvaluation.id:null},
+      evaluations,
+      overall:{status:overallStatus,governingEvaluationId:governing?governing.id:null,failedEvaluationIds:evaluations.filter(e=>e.status===EVAL_STATUS.FAIL).map(e=>e.id),indeterminateEvaluationIds:evaluations.filter(e=>e.status===EVAL_STATUS.INDETERMINATE).map(e=>e.id),warningEvaluationIds:evaluations.filter(e=>e.status===EVAL_STATUS.WARN).map(e=>e.id),minimumValidSafetyFactor:minFs,minimumValidSafetyFactorEvaluationId:minimumValidEvaluation?minimumValidEvaluation.id:null},
+      messages:allWarnings.map((x,i)=>({code:x.code||`MESSAGE_${String(i+1).padStart(3,"0")}`,severity:x.type==="ng"?"fail":(x.type==="ok"?"info":"warn"),evaluationId:x.evaluationId||null,message:x.text})),
+      sources:Array.from(new Set(evaluations.flatMap(e=>e.sourceIds))).map(id=>DATASETS[id]||{datasetId:id,source:{title:id,edition:DATASET_VERSION}}),
+      summaryRows, detailRows:rows, warnings: allWarnings.map(x => x.text)
+    };
+  }
+
+  function resetExample(){
+    $("torque").value = 1;
+    $("propertyClass").value = "A2-70";
+    $("threadSize").value = 4;
+    $("pitchMode").value = "coarse";
+    $("muThreadMin").value = 0.15;
+    $("muThread").value = 0.25;
+    $("muThreadMax").value = 0.45;
+    $("muBearingMin").value = 0.15;
+    $("muBearing").value = 0.25;
+    $("muBearingMax").value = 0.45;
+    $("useTempCorrection").checked = false;
+    $("boltTempC").value = 20;
+    $("femaleTempC").value = 20;
+    $("linkMaterialTemperatures").checked = true;
+    $("manualBoltStrengthFactor").value = "";
+    $("manualFemaleStrengthFactor").value = "";
+    ["manualBoltSyT","manualBoltProofT","manualBoltRmT","manualFemaleSyT","manualFemaleSuT","manualBearingAllowT","temperatureSource","boltTauUltimate","femaleTauUltimate","threadUltimateSource"].forEach(id=>{$(id).value="";});
+    $("useThermalPreload").checked = false;
+    $("thermalRefC").value = 20;
+    $("thermalStiffnessMode").value = "estimate";
+    $("autoThermalGeometry").checked = true;
+    $("thermalJointType").value = "throughNut";
+    $("boltStiffnessKNmm").value = "";
+    $("clampStiffnessKNmm").value = "";
+    $("manualBoltElasticModulus").value = "";
+    $("manualBoltAlpha").value = "";
+    $("manualClampElasticModulus").value = "";
+    $("manualClampAlpha").value = "";
+    $("headStyle").value = "hex";
+    $("autoGeometry").checked = true;
+    $("bearingMeanMode").value = "wear";
+    $("scatterPreset").value = "torque25";
+    $("scatterPct").value = 25;
+    $("relaxPct").value = 10;
+    $("targetFs").value = 1.5;
+    $("preloadLimitFactor").value = 0.70;
+    $("jointConstant").value = 0.25;
+    $("boltCount").value = 1;
+    $("axialLoadTotal").value = 0;
+    $("shearLoadTotal").value = 0;
+    $("shearPlane").value = "thread";
+    $("jointFrictionMin").value = 0.15;
+    $("jointFriction").value = 0.25;
+    $("jointFrictionMax").value = 0.45;
+    $("slipPlanes").value = 1;
+    $("threadEfficiency").value = 0.85;
+    $("threadLoadModel").value = "literature";
+    $("threadUltimateMethod").value = "factor";
+    $("boltTauUltimateFactor").value = 0.60;
+    $("femaleTauUltimateFactor").value = 0.60;
+    $("firstThreadShare").value = 34;
+    $("femaleMaterialPreset").value = "SS400";
+    $("linkBearingToFemale").checked = true;
+    applyFemaleMaterialPreset(true);
+    $("femaleYield").value = 245;
+    $("femaleUltimate").value = 400;
+    $("bearingAllow").value = 245;
+    updateFinePitchOptions();
+    maybeAutoGeometry(true);
+    updatePitchVisibility();
+    updateThreadShareControl();
+    updateTemperatureLink();
+    updateThermalGeometryDefaults(true);
+    updateThermalInputVisibility();
+    updateThreadUltimateVisibility();
+    calc();
+  }
+
+  function copyResults(){
+    const data = window.__lastCalc || {};
+    const text = JSON.stringify(data, null, 2);
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(() => {
+        $("copyBtn").textContent = "コピー済";
+        setTimeout(() => $("copyBtn").textContent = "結果コピー", 1200);
+      }).catch(() => fallbackCopy(text));
+    }else{
+      fallbackCopy(text);
+    }
+  }
+  function fallbackCopy(text){
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand("copy");
+    ta.remove();
+    $("copyBtn").textContent = "コピー済";
+    setTimeout(() => $("copyBtn").textContent = "結果コピー", 1200);
+  }
+
+  function csvCell(v){
+    if(v === null || v === undefined) return "";
+    const s = String(v).replace(/\r?\n/g, " ");
+    return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  }
+  function pushCsvLine(lines, cells){
+    lines.push(cells.map(csvCell).join(","));
+  }
+  function downloadCsv(){
+    calc();
+    const data = window.__lastCalc || {};
+    const now = new Date();
+    const stamp = now.toISOString().replace(/[:.]/g,"-").slice(0,19);
+    const lines = [];
+    pushCsvLine(lines, ["区分","項目","値","限界/基準","安全率/利用率","判定","備考","評価ID","判定有効性","状態","理由コード","入力荷重","容量","比率種別","データソースID","規格適用性"]);
+    pushCsvLine(lines, ["メタデータ","appVersion",data.appVersion||"","","","","","","","","","","","","",""]);
+    pushCsvLine(lines, ["メタデータ","schemaVersion",data.schemaVersion||"","","","","","","","","","","","","",""]);
+    pushCsvLine(lines, ["総合判定","overall",data.overall?data.overall.status:"","",data.overall?data.overall.minimumValidSafetyFactor:"",data.overall?data.overall.status:"",data.overall?`支配項目=${data.overall.governingEvaluationId||""}`:"","","","","","","","","",data.materialStates&&data.materialStates.standardApplicability?data.materialStates.standardApplicability.validity:""]);
+    pushCsvLine(lines, ["基本条件","生成日時", data.generatedAt || "", "", "", "", ""]);
+    pushCsvLine(lines, ["基本条件","ねじ", `${data.thread || ""} × P${fmt(data.pitch_mm,3)}`, data.propertyClass || "", "", "", data.standard || ""]);
+    if(data.femaleMaterial) pushCsvLine(lines, ["基本条件","めねじ材プリセット", data.femaleMaterial.label || data.femaleMaterial.presetKey || "", `Sy,int=${fmt(data.femaleMaterial.SyInt_MPa,3)} MPa / Su,int=${fmt(data.femaleMaterial.SuInt_MPa,3)} MPa`, "", "", data.femaleMaterial.note || ""]);
+    pushCsvLine(lines, ["基本条件","締結トルク T", `${fmt(data.torque_Nm,6)} N·m`, "", "", "", "Tは締結トルク"]);
+    if(data.temperature){
+      pushCsvLine(lines, ["基本条件","温度補正ON/OFF", data.temperature.enabled ? "ON" : "OFF", "", "", "", "ON時は材料強度を補正。線膨張差による軸力変動は追加オプションON時のみ反映"]);
+      pushCsvLine(lines, ["基本条件","ボルト温度 Tbolt", `${fmt(data.temperature.boltTempC,3)} °C`, "", "", "", ""]);
+      pushCsvLine(lines, ["基本条件","めねじ材・締結材温度 Tint", `${fmt(data.temperature.femaleTempC,3)} °C`, "", "", "", ""]);
+      pushCsvLine(lines, ["基本条件","ボルト温度補正ソース", data.temperature.bolt.source, data.temperature.bolt.table || "", "", "", ""]);
+      pushCsvLine(lines, ["基本条件","めねじ材温度補正ソース", data.temperature.female.source, data.temperature.female.table || "", "", "", ""]);
+      pushCsvLine(lines, ["温度補正","Sy_bolt_20C", `${fmt(data.temperature.bolt.sy20_MPa,6)} MPa`, "", "", "", ""]);
+      pushCsvLine(lines, ["温度補正","Sy_bolt_T", `${fmt(data.temperature.bolt.syT_MPa,6)} MPa`, "", "", "", ""]);
+      pushCsvLine(lines, ["温度補正","Rm_bolt_20C", `${fmt(data.temperature.bolt.rm20_MPa,6)} MPa`, "", "", "", ""]);
+      pushCsvLine(lines, ["温度補正","Rm_bolt_T", `${fmt(data.temperature.bolt.rmT_MPa,6)} MPa`, "", "", "", "Rm(T)はkSy代用の場合があります"]);
+      pushCsvLine(lines, ["温度補正","proof_bolt_20C", `${fmt(data.temperature.bolt.proof20_MPa,6)} MPa`, "", "", "", ""]);
+      pushCsvLine(lines, ["温度補正","proof_bolt_T", `${fmt(data.temperature.bolt.proofT_MPa,6)} MPa`, "", "", "", ""]);
+      pushCsvLine(lines, ["温度補正","kSy_bolt", fmt(data.temperature.bolt.kSy,6), "", "", "", ""]);
+      pushCsvLine(lines, ["温度補正","kRm_bolt", fmt(data.temperature.bolt.kRm,6), "", "", "", ""]);
+      pushCsvLine(lines, ["温度補正","Sy_int_20C", `${fmt(data.temperature.female.Sy20_MPa,6)} MPa`, "", "", "", ""]);
+      pushCsvLine(lines, ["温度補正","Sy_int_T", `${fmt(data.temperature.female.SyT_MPa,6)} MPa`, "", "", "", ""]);
+      pushCsvLine(lines, ["温度補正","Su_int_20C", `${fmt(data.temperature.female.Su20_MPa,6)} MPa`, "", "", "", ""]);
+      pushCsvLine(lines, ["温度補正","Su_int_T", `${fmt(data.temperature.female.SuT_MPa,6)} MPa`, "", "", "", ""]);
+      pushCsvLine(lines, ["温度補正","bearingAllow_20C", `${fmt(data.temperature.female.bearingAllow20_MPa,6)} MPa`, "", "", "", ""]);
+      pushCsvLine(lines, ["温度補正","bearingAllow_T", `${fmt(data.temperature.female.bearingAllowT_MPa,6)} MPa`, "", "", "", ""]);
+      pushCsvLine(lines, ["温度補正","kSy_int", fmt(data.temperature.female.kSy,6), "", "", "", ""]);
+      pushCsvLine(lines, ["温度補正","kBearing", fmt(data.temperature.female.kBearing,6), "", "", "", ""]);
+      (data.temperature.review || []).forEach(r => pushCsvLine(lines, ["温度評価", r.kind, r.value || r.range || "", "", "", r.label || "", `${r.body || ""} 参照: ${r.source || ""}`]));
+    }
+    if(data.thermalPreload){
+      pushCsvLine(lines, ["熱膨張軸力","ON/OFF", data.thermalPreload.enabled ? "ON" : "OFF", data.thermalPreload.mode || "", "", data.thermalPreload.applied ? "計算済" : "未計算", "線膨張差による軸力変動"]);
+      pushCsvLine(lines, ["熱膨張軸力","ΔF_thermal", `${fmt(data.thermalPreload.deltaF_N,6)} N`, "", "", "", "正なら軸力増加、負なら軸力低下"]);
+      pushCsvLine(lines, ["熱膨張軸力","Fnom_T", `${fmt(data.thermalPreload.FnomT_N,6)} N`, "", "", "", ""]);
+      pushCsvLine(lines, ["熱膨張軸力","Fmax_T", `${fmt(data.thermalPreload.FmaxT_N,6)} N`, "", "", "", ""]);
+      pushCsvLine(lines, ["熱膨張軸力","Fmin_T", `${fmt(data.thermalPreload.FminT_N,6)} N`, "", "", "", ""]);
+      pushCsvLine(lines, ["熱膨張軸力","kb/kc/keq", `${fmt(data.thermalPreload.kb_N_per_mm,6)} / ${fmt(data.thermalPreload.kc_N_per_mm,6)} / ${fmt(data.thermalPreload.keq_N_per_mm,6)} N/mm`, "", "", "", ""]);
+      pushCsvLine(lines, ["熱膨張軸力","Lb/Lc/Ac", `${fmt(data.thermalPreload.LbEff_mm,6)} mm / ${fmt(data.thermalPreload.LcEff_mm,6)} mm / ${fmt(data.thermalPreload.AcEff_mm2,6)} mm2`, "", "", "", ""]);
+      if(data.thermalPreload.boltMaterial) pushCsvLine(lines, ["熱膨張軸力","ボルト E/α", `${fmt(data.thermalPreload.boltMaterial.E_MPa,6)} MPa / ${fmt(data.thermalPreload.boltMaterial.alpha_perK*1e6,6)} ×10^-6/K`, data.thermalPreload.boltMaterial.ESource || "", "", "", data.thermalPreload.boltMaterial.note || ""]);
+      if(data.thermalPreload.clampMaterial) pushCsvLine(lines, ["熱膨張軸力","締結体/被締結材 E/α", `${fmt(data.thermalPreload.clampMaterial.E_MPa,6)} MPa / ${fmt(data.thermalPreload.clampMaterial.alpha_perK*1e6,6)} ×10^-6/K`, data.thermalPreload.clampMaterial.ESource || "", "", "", data.thermalPreload.clampMaterial.note || ""]);
+    }
+    if(data.friction){
+      pushCsvLine(lines, ["基本条件","ねじ面摩擦係数 μG", frictionRangeText(data.friction.muG_thread), "min/nom/max", "", "", "μGはおねじ・めねじフランク間の摩擦係数"]);
+      pushCsvLine(lines, ["基本条件","座面摩擦係数 μK", frictionRangeText(data.friction.muK_bearing), "min/nom/max", "", "", "μKはボルト頭/ナット座面の摩擦係数"]);
+      pushCsvLine(lines, ["基本条件","締結体すべり面摩擦係数 μJ", frictionRangeText(data.friction.muJ_joint), "min/nom/max", "", "", "μJは締結体界面の摩擦係数"]);
+    }
+    (data.summaryRows || []).forEach(r => pushCsvLine(lines, ["判定サマリ", r.item, r.value, r.limit, r.fsText, r.statusLabel, r.basis]));
+    (data.detailRows || []).forEach(r => pushCsvLine(lines, ["詳細結果", r.label, r.value, "", r.fsText, r.statusLabel, r.note]));
+    (data.evaluations || []).forEach(e => pushCsvLine(lines,["統一評価",e.label,e.ratio,e.target,e.ratio,e.status,"",e.id,e.validity,e.status,(e.reasonCodes||[]).join("|"),e.demand,e.capacity,e.ratioType,(e.sourceIds||[]).join("|"),data.materialStates&&data.materialStates.standardApplicability?data.materialStates.standardApplicability.validity:""]));
+    (data.warnings || []).forEach((w,i) => pushCsvLine(lines, ["警告・注意", `#${i+1}`, w, "", "", "", ""]));
+    const blob = new Blob(["\ufeff" + lines.join("\r\n")], {type:"text/csv;charset=utf-8"});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `jis_thread_bolt_calc_${stamp}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    $("csvBtn").textContent = "CSV出力済";
+    setTimeout(() => $("csvBtn").textContent = "CSV出力", 1200);
+  }
+
+  function installScrollBoundaryGuard(){
+    if(!window.matchMedia || !window.matchMedia("(min-width: 1121px)").matches) return;
+    [".inputs-panel"].forEach(sel => {
+      const pane = document.querySelector(sel);
+      if(!pane || pane.dataset.scrollGuard === "1") return;
+      pane.dataset.scrollGuard = "1";
+      pane.addEventListener("wheel", ev => {
+        const dy = ev.deltaY;
+        if(!dy) return;
+        if(pane.scrollHeight <= pane.clientHeight + 1) return;
+        const atTop = pane.scrollTop <= 0;
+        const atBottom = Math.ceil(pane.scrollTop + pane.clientHeight) >= pane.scrollHeight;
+        if((dy < 0 && atTop) || (dy > 0 && atBottom)){
+          ev.preventDefault();
+        }
+      }, {passive:false});
+    });
+  }
+
+  window.JISBoltCore=Object.freeze({
+    APP_VERSION,CALCULATION_MODEL_VERSION,DATASET_VERSION,SCHEMA_VERSION,VALIDITY,EVAL_STATUS,CONTACT_STATE,THREADS,PROPERTY_BASE,
+    interpolateTempTableStrict,calculateJointContact,calculateThreadGeometry,calculateThermalEnvelopes,calculateBearing,calculateThreadStrength,torqueCase,statusByFs,statusByUtil,aggregateOverallStatus,calc
+  });
+
+  document.addEventListener("DOMContentLoaded", () => {
+    installScrollBoundaryGuard();
+    updateSelectors();
+    applyFemaleMaterialPreset(true);
+    maybeAutoGeometry(true);
+    updatePitchVisibility();
+    updateThreadShareControl();
+    updateTemperatureLink();
+    updateThermalGeometryDefaults(true);
+    updateThermalInputVisibility();
+    updateThreadUltimateVisibility();
+    ids.forEach(id => {
+      const el = $(id);
+      if(!el) return;
+      el.addEventListener("input", () => {
+        if(id === "boltTempC" || id === "linkMaterialTemperatures") updateTemperatureLink();
+        if(id === "threadSize") { updateFinePitchOptions(); maybeAutoGeometry(false); updateThermalGeometryDefaults(false); }
+        if(id === "headStyle" && $("autoGeometry").checked) { maybeAutoGeometry(false); updateThermalGeometryDefaults(false); }
+        if(["bearingOuter","holeDia","engagementLength","thermalJointType","autoThermalGeometry"].includes(id)) updateThermalGeometryDefaults(id === "autoThermalGeometry" && $("autoThermalGeometry").checked);
+        if(["useThermalPreload","thermalStiffnessMode"].includes(id)) updateThermalInputVisibility();
+        if(id === "pitchMode") updatePitchVisibility();
+        if(id === "threadUltimateMethod") updateThreadUltimateVisibility();
+        if(id === "threadLoadModel") updateThreadShareControl();
+        if(id === "linkBearingToFemale" && $("linkBearingToFemale").checked) applyFemaleMaterialPreset(true);
+        calc();
+      });
+      el.addEventListener("change", () => {
+        if(id === "boltTempC" || id === "linkMaterialTemperatures") updateTemperatureLink();
+        if(id === "threadSize") { updateFinePitchOptions(); maybeAutoGeometry(false); updateThermalGeometryDefaults(false); }
+        if(id === "headStyle" && $("autoGeometry").checked) { maybeAutoGeometry(false); updateThermalGeometryDefaults(false); }
+        if(["bearingOuter","holeDia","engagementLength","thermalJointType","autoThermalGeometry"].includes(id)) updateThermalGeometryDefaults(id === "autoThermalGeometry" && $("autoThermalGeometry").checked);
+        if(["useThermalPreload","thermalStiffnessMode"].includes(id)) updateThermalInputVisibility();
+        if(id === "pitchMode") updatePitchVisibility();
+        if(id === "threadUltimateMethod") updateThreadUltimateVisibility();
+        if(id === "scatterPreset") applyScatterPreset();
+        if(id === "threadLoadModel") updateThreadShareControl();
+        if(id === "femaleMaterialPreset") applyFemaleMaterialPreset(true);
+        if(id === "linkBearingToFemale" && $("linkBearingToFemale").checked) applyFemaleMaterialPreset(true);
+        calc();
+      });
+    });
+    $("calcBtn").addEventListener("click", calc);
+    $("resetBtn").addEventListener("click", resetExample);
+    $("copyBtn").addEventListener("click", copyResults);
+    $("csvBtn").addEventListener("click", downloadCsv);
+    calc();
+  });
+})();
+</script>
+</body>
+</html>
